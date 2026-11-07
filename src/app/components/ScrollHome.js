@@ -417,10 +417,6 @@ function Plans() {
           <p className="text-slate text-[1.05rem] leading-[1.7] max-w-[520px] mx-auto mt-6">
             Month‑to‑month. No contracts. Everything custom to your brand — never recycled templates.
           </p>
-          <div className="inline-flex items-center gap-2.5 mt-8 border border-brass/40 rounded-full px-5 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-brass">
-            <span className="w-1.5 h-1.5 rounded-full bg-brass" />
-            Limited spots available
-          </div>
         </Reveal>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
