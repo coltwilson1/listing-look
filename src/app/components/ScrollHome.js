@@ -398,7 +398,7 @@ const PLANS = [
     price: 750,
     pace: "5 posts a week",
     blurb: "A fully custom content strategy built around your brand.",
-    items: ["Everything in Growth, plus:", "2 social media ads for leads (Meta)", "Custom monthly content calendar", "Campaigns for listings & events", "Educational carousel posts", "Monthly performance review"],
+    items: ["Everything in Growth, plus:", "2 paid social media ads for leads (Meta) total, instead of 1", "Custom monthly content calendar", "Campaigns for listings & events", "Educational carousel posts", "Monthly performance review"],
   },
 ];
 
