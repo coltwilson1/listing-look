@@ -390,7 +390,7 @@ const PLANS = [
     price: 600,
     pace: "4 posts a week",
     blurb: "More content and strategy to actively grow your audience.",
-    items: ["Everything in Essential, plus:", "Client testimonial graphics", "Market update graphics", "Monthly strategy check‑in call", "Priority turnaround"],
+    items: ["Everything in Essential, plus:", "1 social media ad for leads (Meta)", "Client testimonial graphics", "Market update graphics", "Monthly strategy check‑in call", "Priority turnaround"],
     featured: true,
   },
   {
@@ -398,7 +398,7 @@ const PLANS = [
     price: 750,
     pace: "5 posts a week",
     blurb: "A fully custom content strategy built around your brand.",
-    items: ["Everything in Growth, plus:", "Custom monthly content calendar", "Campaigns for listings & events", "Educational carousel posts", "Monthly performance review"],
+    items: ["Everything in Growth, plus:", "2 social media ads for leads (Meta)", "Custom monthly content calendar", "Campaigns for listings & events", "Educational carousel posts", "Monthly performance review"],
   },
 ];
 
