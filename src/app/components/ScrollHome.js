@@ -537,6 +537,10 @@ const FAQ_ITEMS = [
     a: "Both options are available. Most clients have us post directly to their Facebook and Instagram accounts. If you'd rather post yourself, we'll deliver everything ready to go — graphics and captions all set. Just let us know your preference during onboarding.",
   },
   {
+    q: "How will you access my social media accounts?",
+    a: "Usually through Facebook Business Manager (Meta Business Suite), where you add us as a partner so you never have to share your password. Keller Williams agents can also give us access through KW Command. If there's another way you'd prefer, just let us know and we'll work with what's most comfortable for you.",
+  },
+  {
     q: "What do I need to provide to get started?",
     a: "Just your logo, a headshot, your brand colors, and your brokerage name. After you sign up, we schedule a one-time discovery consultation call to understand your style, audience, and posting preferences — then we take it from there.",
   },
