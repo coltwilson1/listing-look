@@ -83,6 +83,19 @@ function unreadMsgCount(order) {
   return (order.notes || []).filter((n) => n.from === "client" && !n.adminRead).length;
 }
 
+// Remember the open section so a page refresh doesn't return to the dashboard.
+const VIEW_KEY = "admin-view";
+const SAVED_VIEWS = ["all-orders", "in-progress", "awaiting-approval", "completed", "questionnaires", "promo"];
+function savedView() {
+  try {
+    const v = sessionStorage.getItem(VIEW_KEY);
+    return SAVED_VIEWS.includes(v) ? v : "dashboard";
+  } catch { return "dashboard"; }
+}
+function saveView(v) {
+  try { sessionStorage.setItem(VIEW_KEY, v); } catch {}
+}
+
 // ── Root component ─────────────────────────────────────────────────────────────
 export default function AdminPage() {
   const [authed, setAuthed]         = useState(false);
@@ -105,7 +118,7 @@ export default function AdminPage() {
   useEffect(() => {
     fetch("/api/admin/login")
       .then((r) => r.json())
-      .then((d) => { if (d.authed) { setAuthed(true); loadOrders(); loadNotifications(); } })
+      .then((d) => { if (d.authed) { setView(savedView()); setAuthed(true); loadOrders(); loadNotifications(); } })
       .catch(() => {});
   }, []);
 
@@ -134,6 +147,7 @@ export default function AdminPage() {
   function handleLogout() {
     fetch("/api/admin/login", { method: "DELETE" }).catch(() => {});
     setAuthed(false);
+    saveView("dashboard");
     setView("dashboard");
     setSelectedOrder(null);
   }
@@ -159,6 +173,7 @@ export default function AdminPage() {
   }
 
   function navigateTo(v, filter = null) {
+    saveView(v);
     setView(v);
     setSelectedOrder(null);
     setInitialFilter(filter);

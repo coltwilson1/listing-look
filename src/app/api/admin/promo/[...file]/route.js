@@ -17,7 +17,11 @@ export async function GET(req, { params }) {
   try {
     const image = await readFile(path.join(process.cwd(), "promo-library", campaign.id, post.file));
     return new NextResponse(image, {
-      headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=3600" },
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Disposition": `inline; filename="${post.file}"`,
+        "Cache-Control": "private, max-age=3600",
+      },
     });
   } catch (err) {
     console.error("Promo graphic failed:", err);

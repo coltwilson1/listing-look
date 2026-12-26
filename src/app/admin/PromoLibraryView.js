@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // Dates are plain YYYY-MM-DD, so format in UTC to avoid shifting a day.
 function fmtPostDate(date) {
@@ -11,6 +11,8 @@ function fmtPostDate(date) {
 
 export default function PromoLibraryView({ showToast }) {
   const [data, setData] = useState(null);
+  const files = useRef(new Map()); // image URL -> Promise<File>
+  const ready = useRef(new Map()); // image URL -> File, once loaded
 
   useEffect(() => {
     fetch("/api/admin/promo")
@@ -18,6 +20,47 @@ export default function PromoLibraryView({ showToast }) {
       .then(setData)
       .catch(() => setData({ campaigns: [], error: "Could not load the promo library" }));
   }, []);
+
+  // Phones only allow sharing right after a tap, so have the file ready beforehand.
+  function loadFile(src, name) {
+    if (!files.current.has(src)) {
+      const pending = fetch(src)
+        .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`Image ${r.status}`))))
+        .then((blob) => {
+          const file = new File([blob], name, { type: "image/png" });
+          ready.current.set(src, file);
+          return file;
+        });
+      pending.catch(() => files.current.delete(src));
+      files.current.set(src, pending);
+    }
+    return files.current.get(src);
+  }
+
+  async function saveGraphic(src, name) {
+    const isPhone = window.matchMedia("(pointer: coarse)").matches;
+    try {
+      const file = ready.current.get(src) ?? (await loadFile(src, name));
+
+      if (isPhone) {
+        // The share sheet is the only way a web page can save to the camera roll.
+        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+        else showToast("Press and hold the image to save it");
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err) {
+      if (err.name === "AbortError") return; // closed the share sheet
+      if (err.name === "NotAllowedError") showToast("Image is ready. Tap Save Graphic again");
+      else showToast("Couldn't save. Press and hold the image instead", "error");
+    }
+  }
 
   async function copyCaption(caption) {
     try {
@@ -59,7 +102,7 @@ export default function PromoLibraryView({ showToast }) {
                 <article key={p.file} className="bg-white rounded-2xl border border-border p-5 flex flex-col sm:flex-row gap-5">
                   {/* Plain img: next/image can't pass the admin cookie to a private route */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt={p.title} width={1080} height={1350} loading="lazy" className="w-full sm:w-[220px] h-auto self-start rounded-xl border border-border flex-shrink-0" />
+                  <img src={src} alt={p.title} width={1080} height={1350} loading="lazy" onLoad={() => loadFile(src, p.file).catch(() => {})} style={{ WebkitTouchCallout: "default" }} className="w-full sm:w-[220px] h-auto self-start rounded-xl border border-border flex-shrink-0" />
                   <div className="flex-1 min-w-0 flex flex-col">
                     <p className="font-sans text-[0.72rem] font-bold uppercase tracking-[0.1em] text-brass">{fmtPostDate(p.date)}</p>
                     <h3 className="font-serif text-[1.2rem] text-ink mt-0.5 mb-3">{p.title}</h3>
@@ -68,10 +111,11 @@ export default function PromoLibraryView({ showToast }) {
                       <button onClick={() => copyCaption(p.caption)} className="font-sans text-[0.82rem] font-semibold bg-ink text-white px-4 py-2.5 rounded-xl border-none cursor-pointer hover:bg-brass transition-colors">
                         Copy Caption
                       </button>
-                      <a href={src} download={p.file} className="font-sans text-[0.82rem] font-semibold text-ink border border-border px-4 py-2.5 rounded-xl no-underline hover:border-ink transition-colors">
+                      <button onClick={() => saveGraphic(src, p.file)} className="font-sans text-[0.82rem] font-semibold bg-white text-ink border border-border px-4 py-2.5 rounded-xl cursor-pointer hover:border-ink transition-colors">
                         Save Graphic
-                      </a>
+                      </button>
                     </div>
+                    <p className="sm:hidden font-sans text-[0.78rem] text-slate mt-3">On your phone: tap Save Graphic, then Save Image. Or press and hold the image.</p>
                   </div>
                 </article>
               );
