@@ -5,6 +5,7 @@ import { storeFile, getFile } from "@/app/lib/fileStorage";
 import { supabase } from "@/app/lib/supabase";
 import { LogoImage } from "@/app/components/Logo";
 import { answerRows } from "@/app/brand-discovery/questions";
+import PromoLibraryView from "./PromoLibraryView";
 
 // Admin password is checked server-side (ADMIN_PASSWORD env var in Vercel);
 // the session is an httpOnly cookie sent automatically with these requests.
@@ -206,6 +207,7 @@ export default function AdminPage() {
               : view === "awaiting-approval" ? "Awaiting Approval"
               : view === "completed" ? "Completed"
               : view === "questionnaires" ? "Brand Discovery"
+              : view === "promo" ? "Promo Library"
               : ""}
           </span>
           <NotificationBell
@@ -231,6 +233,8 @@ export default function AdminPage() {
             />
           ) : view === "questionnaires" ? (
             <QuestionnairesView showToast={showToast} />
+          ) : view === "promo" ? (
+            <PromoLibraryView showToast={showToast} />
           ) : view === "dashboard" ? (
             <DashboardView orders={orders} onSelectOrder={openOrderDetail} navigate={navigateTo} />
           ) : (
@@ -323,6 +327,7 @@ function AdminSidebar({ view, navigate, awaitingCount, onLogout, open }) {
     { id: "awaiting-approval",  label: "Awaiting Approval",  icon: "◉", badge: awaitingCount },
     { id: "completed",          label: "Completed",          icon: "✓" },
     { id: "questionnaires",     label: "Brand Discovery",    icon: "✎" },
+    { id: "promo",              label: "Promo Library",      icon: "❖" },
   ];
 
   return (
