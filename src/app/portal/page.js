@@ -10,6 +10,7 @@ import { USERNAME_HINT } from "@/app/lib/usernameRules";
 import { getFile, storeFile } from "@/app/lib/fileStorage";
 import SocialMediaOrderModal from "@/app/components/SocialMediaOrderModal";
 import PostcardOrderModal from "@/app/components/PostcardOrderModal";
+import ContentCampaigns from "@/app/components/ContentCampaigns";
 import { LogoImage } from "@/app/components/Logo";
 
 // ── Status config ─────────────────────────────────────────────────────────────
@@ -44,11 +45,27 @@ function fmt(iso) {
 export default function PortalPage() {
   const [user, setUser]           = useState(null);
   const [loading, setLoading]     = useState(true);
-  const [view, setView]           = useState("orders"); // "orders" | "profile"
+  const [view, setView]           = useState("orders"); // "orders" | "content" | "profile"
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [sidebarOpen, setSidebarOpen]     = useState(false);
   const [socialOpen, setSocialOpen]       = useState(false);
   const [postcardOpen, setPostcardOpen]   = useState(false);
+  const [content, setContent]             = useState([]); // pushed by the admin
+  const userId = user?.id;
+  const hasOrders = Boolean(user?.orders.length);
+
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    fetchContent().then((campaigns) => {
+      if (!current) return;
+      setContent(campaigns);
+      if (campaigns.length && !hasOrders) setView((v) => (v === "orders" ? "content" : v));
+    });
+    return () => { current = false; };
+    // Load once per login; order updates shouldn't reload content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   async function refreshUser() {
     const u = await getCurrentUser();
@@ -103,6 +120,7 @@ export default function PortalPage() {
         <nav className="flex-1 px-4 py-6 space-y-1">
           {[
             { id: "orders",  label: "My Orders",  icon: "📦" },
+            ...(content.length ? [{ id: "content", label: "My Content", icon: "🎨" }] : []),
             { id: "profile", label: "My Profile", icon: "👤" },
           ].map((item) => (
             <button
@@ -185,6 +203,8 @@ export default function PortalPage() {
               onNewPostcard={() => setPostcardOpen(true)}
               onGoToProfile={() => setView("profile")}
             />
+          ) : view === "content" ? (
+            <MyContentView campaigns={content} />
           ) : (
             <ProfileView user={user} onUpdate={() => refreshUser()} />
           )}
@@ -193,6 +213,39 @@ export default function PortalPage() {
 
       <SocialMediaOrderModal open={socialOpen} onClose={async () => { setSocialOpen(false); await refreshUser(); }} />
       <PostcardOrderModal open={postcardOpen} onClose={async () => { setPostcardOpen(false); await refreshUser(); }} />
+    </div>
+  );
+}
+
+// ── My Content ────────────────────────────────────────────────────────────────
+
+async function fetchContent() {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/content", { headers: { Authorization: `Bearer ${session?.access_token}` } });
+    return res.ok ? (await res.json()).campaigns : [];
+  } catch { return []; }
+}
+
+function MyContentView({ campaigns }) {
+  const [toast, setToast] = useState(null);
+
+  function showToast(msg, type = "success") {
+    const next = { msg, type };
+    setToast(next);
+    setTimeout(() => setToast((t) => (t === next ? null : t)), 4000);
+  }
+
+  return (
+    <div className="max-w-[860px] mx-auto px-6 py-10">
+      <h1 className="font-serif text-[2rem] text-ink">My Content</h1>
+      <p className="font-sans text-[0.9rem] text-slate mt-1 mb-8">Made for you by Elevate. Save the graphic, copy the caption, and post.</p>
+      <ContentCampaigns campaigns={campaigns} showToast={showToast} />
+      {toast && (
+        <div role="status" className={`fixed bottom-6 inset-x-6 sm:left-auto z-[9999] px-5 py-3.5 rounded-2xl shadow-xl font-sans text-[0.88rem] font-semibold text-white ${toast.type === "error" ? "bg-red-600" : "bg-ink"}`}>
+          {toast.msg}
+        </div>
+      )}
     </div>
   );
 }

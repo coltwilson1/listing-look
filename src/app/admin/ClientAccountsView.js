@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { USERNAME_HINT } from "@/app/lib/usernameRules";
+import ClientContentPanel from "./ClientContentPanel";
+import { api, danger, dark, light } from "./ui";
 
 const EMPTY = { name: "", username: "", email: "", brokerage: "", mobilePhone: "", officePhone: "" };
 const FIELDS = [
@@ -11,27 +13,8 @@ const FIELDS = [
   { key: "officePhone", label: "Office Phone", type: "tel" },
 ];
 
-const btn = "font-sans text-[0.82rem] font-semibold px-4 py-2.5 rounded-xl cursor-pointer transition-colors disabled:opacity-50";
-const dark = `${btn} bg-ink text-white border border-ink hover:bg-brass hover:border-brass`;
-const light = `${btn} bg-white text-ink border border-border hover:border-ink`;
-const danger = `${btn} bg-rose-600 text-white border border-rose-600 hover:bg-rose-700`;
-
 function fmtDate(iso) {
   return iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Never";
-}
-
-async function api(path, method = "GET", body) {
-  try {
-    const res = await fetch(`/api/admin/${path}`, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const data = await res.json();
-    return res.ok ? data : { error: data.error || "Something went wrong. Please try again." };
-  } catch {
-    return { error: "Couldn't connect. Please try again." };
-  }
 }
 
 function ClientForm({ initial, submitLabel, onSubmit, onCancel }) {
@@ -84,7 +67,7 @@ export default function ClientAccountsView({ showToast }) {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState(null);
-  const [mode, setMode] = useState("view"); // "view" | "edit" | "remove"
+  const [mode, setMode] = useState("view"); // "view" | "edit" | "content" | "remove"
   const [busy, setBusy] = useState(false);
   const [share, setShare] = useState(null); // { name, link } when an email couldn't be sent
 
@@ -237,10 +220,12 @@ export default function ClientAccountsView({ showToast }) {
                 <div className="px-5 pb-5 pt-4 border-t border-border">
                   {mode === "edit" ? (
                     <ClientForm initial={{ ...EMPTY, ...c }} submitLabel="Save Changes" onSubmit={(form) => saveClient(c.id, form)} onCancel={() => setMode("view")} />
+                  ) : mode === "content" ? (
+                    <ClientContentPanel client={c} showToast={showToast} onClose={() => setMode("view")} />
                   ) : mode === "remove" ? (
                     <div>
                       <p className="font-sans text-[0.92rem] font-semibold text-ink">Remove {c.name || c.email}?</p>
-                      <p className="font-sans text-[0.85rem] text-slate mt-1 mb-4">Their login and saved profile will be deleted, and this can&apos;t be undone. Their orders will stay in your admin page.</p>
+                      <p className="font-sans text-[0.85rem] text-slate mt-1 mb-4">Their login, saved profile and pushed content will be deleted, and this can&apos;t be undone. Their orders will stay in your admin page.</p>
                       <div className="flex gap-2">
                         <button disabled={busy} onClick={() => removeClient(c)} className={danger}>{busy ? "Removing…" : "Remove Account"}</button>
                         <button onClick={() => setMode("view")} className={light}>Keep Account</button>
@@ -265,7 +250,8 @@ export default function ClientAccountsView({ showToast }) {
                         ))}
                       </dl>
                       <div className="flex flex-wrap gap-2 mt-5">
-                        <button onClick={() => setMode("edit")} className={dark}>Edit</button>
+                        <button onClick={() => setMode("content")} className={dark}>Content</button>
+                        <button onClick={() => setMode("edit")} className={light}>Edit</button>
                         <button disabled={busy} onClick={() => sendReset(c)} className={light}>{busy ? "Sending…" : "Send Password Link"}</button>
                         <button onClick={() => setMode("remove")} className={`${light} text-rose-600`}>Remove</button>
                       </div>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { findByUsername, serviceClient } from "@/app/lib/accounts";
 import { isAdmin } from "@/app/lib/adminAuth";
+import { removeAllContent } from "@/app/lib/clientContent";
 import { isValidUsername, normalizeUsername, USERNAME_HINT } from "@/app/lib/usernameRules";
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
@@ -79,6 +80,7 @@ export async function DELETE(req, { params }) {
     await sb.from("profiles").delete().eq("id", id).throwOnError();
     const { error } = await sb.auth.admin.deleteUser(id);
     if (error) throw error;
+    await removeAllContent(sb, id).catch((err) => console.error("Removing client content failed:", err));
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Removing client failed:", err);
