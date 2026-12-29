@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
 import ContentCampaigns from "@/app/components/ContentCampaigns";
+import { checkCanvaLink } from "@/app/lib/canvaLink";
+import { groupSlides } from "@/app/lib/carousels";
 import { supabase } from "@/app/lib/supabase";
 import { api, danger, dark, light } from "./ui";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const ACCEPT = [...IMAGE_TYPES, ".json", "application/json"].join();
+const SOLO = "solo";
+const NEW_FOLDER = "new";
 const MAX_BYTES = 25 * 1024 * 1024;
 const input = "w-full font-sans text-[0.88rem] text-ink bg-light-gray border border-border rounded-xl px-3.5 py-2.5 outline-none focus:border-brass";
 const label = "block font-sans text-[0.75rem] font-semibold text-slate mb-1.5";
@@ -35,6 +40,7 @@ async function readSelection(fileList) {
     return i < 0 ? info.posts.length : i;
   };
   return {
+    fromClaude: Boolean(json),
     title: info.title || "",
     note: info.note || "",
     posts: [...images].sort((a, b) => order(a) - order(b)).map((file) => {
@@ -44,7 +50,25 @@ async function readSelection(fileList) {
   };
 }
 
-function PostEditor({ post, onSave, onClose }) {
+// What gets sent for each image. Slides of one carousel share the first one's details.
+function toPosts(draft) {
+  if (!draft.carousel) return draft.posts;
+  const [first] = draft.posts;
+  const title = first.title.trim() || "Carousel";
+  return draft.posts.map((p, i, all) => ({
+    file: p.file,
+    title: `${title} (slide ${i + 1} of ${all.length})`,
+    date: first.date,
+    caption: i ? "" : first.caption,
+    canvaUrl: i ? "" : first.canvaUrl,
+  }));
+}
+
+// `batch` is where the post is now; `folders` are the places it can move to.
+function PostEditor({ post, batch, folders, onSave, onClose }) {
+  const here = batch.solo ? SOLO : batch.id;
+  const [where, setWhere] = useState(here);
+  const [folderName, setFolderName] = useState("");
   const [form, setForm] = useState({ date: post.date, caption: post.caption, canvaUrl: post.canvaUrl || "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -54,7 +78,7 @@ function PostEditor({ post, onSave, onClose }) {
     e.preventDefault();
     setError("");
     setSaving(true);
-    const problem = await onSave({ files: post.slides.map((s) => s.file), ...form });
+    const problem = await onSave({ files: post.slides.map((s) => s.file), ...form }, where === here ? null : { to: where, folderName });
     setSaving(false);
     if (problem) setError(problem);
     else onClose();
@@ -62,6 +86,15 @@ function PostEditor({ post, onSave, onClose }) {
 
   return (
     <form onSubmit={save} className="space-y-3">
+      <label className="block"><span className={label}>Folder</span>
+        <select className={input} value={where} onChange={(e) => setWhere(e.target.value)}>
+          <option value={SOLO}>On its own, no folder</option>
+          {folders.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          <option value={NEW_FOLDER}>Move to a new folder…</option>
+        </select>
+      </label>
+      {where === NEW_FOLDER && <label className="block"><span className={label}>New folder name</span><input required maxLength={120} className={input} value={folderName} onChange={(e) => setFolderName(e.target.value)} /></label>}
+      {where !== here && !batch.solo && groupSlides(batch.posts).length === 1 && <p className="font-sans text-[0.78rem] text-slate">This is the last post in {batch.title}, so that folder will go away.</p>}
       <label className="block"><span className={label}>Post date (optional)</span><input type="date" className={input} value={form.date} onChange={set("date")} /></label>
       <label className="block"><span className={label}>Caption</span><textarea rows={12} maxLength={5000} className={input} value={form.caption} onChange={set("caption")} /></label>
       <label className="block">
@@ -78,13 +111,89 @@ function PostEditor({ post, onSave, onClose }) {
   );
 }
 
+function BatchNameEditor({ batch, onSave, onClose }) {
+  const [title, setTitle] = useState(batch.title);
+  const [note, setNote] = useState(batch.note || "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save(e) {
+    e.preventDefault();
+    setError("");
+    setSaving(true);
+    const problem = await onSave({ title, note });
+    setSaving(false);
+    if (problem) setError(problem);
+    else onClose();
+  }
+
+  return (
+    <form onSubmit={save} className="w-full sm:w-80 space-y-3">
+      <label className="block"><span className={label}>Name</span><input autoFocus required maxLength={120} className={input} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      {!batch.solo && <label className="block"><span className={label}>Note to client (optional)</span><input maxLength={500} className={input} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
+      {error && <p role="alert" className="font-sans text-[0.82rem] text-rose-600">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving} className={dark}>{saving ? "Saving…" : "Save"}</button>
+        <button type="button" disabled={saving} onClick={onClose} className={light}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function OrderEditor({ batch, onSave, onClose }) {
+  const [posts, setPosts] = useState(() => groupSlides(batch.posts));
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  function shift(i, by) {
+    const next = [...posts];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    setPosts(next);
+  }
+
+  async function save(order) {
+    setError("");
+    setSaving(true);
+    const problem = await onSave({ order });
+    setSaving(false);
+    if (problem) setError(problem);
+    else onClose();
+  }
+
+  const arrow = "w-10 h-10 flex-shrink-0 rounded-xl bg-white text-ink border border-border cursor-pointer hover:border-ink disabled:opacity-30 disabled:cursor-default";
+  return (
+    <div className="w-full sm:w-96 space-y-3">
+      <ol className="space-y-2 list-none p-0">
+        {posts.map((p, i) => (
+          <li key={p.file} className="flex items-center gap-2 bg-white border border-border rounded-xl p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.slides[0].src} alt="" className="w-9 h-auto rounded border border-border flex-shrink-0" />
+            <span className="flex-1 min-w-0 font-sans text-[0.82rem] leading-snug text-ink">{p.title}</span>
+            <button type="button" aria-label={`Move ${p.title} up`} disabled={saving || i === 0} onClick={() => shift(i, -1)} className={arrow}>↑</button>
+            <button type="button" aria-label={`Move ${p.title} down`} disabled={saving || i === posts.length - 1} onClick={() => shift(i, 1)} className={arrow}>↓</button>
+          </li>
+        ))}
+      </ol>
+      {error && <p role="alert" className="font-sans text-[0.82rem] text-rose-600">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={saving} onClick={() => save(posts.flatMap((p) => p.slides.map((s) => s.file)))} className={dark}>{saving ? "Saving…" : "Save Order"}</button>
+        <button type="button" disabled={saving} onClick={() => save(null)} className={light}>Sort by Date</button>
+        <button type="button" disabled={saving} onClick={onClose} className={light}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
 export default function ClientContentPanel({ client, showToast, onClose }) {
   const [campaigns, setCampaigns] = useState(null);
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
   const [removing, setRemoving] = useState(null);
+  const [renaming, setRenaming] = useState(null);
+  const [ordering, setOrdering] = useState(null);
   const name = client.name || client.email;
+  const folders = (campaigns || []).filter((c) => !c.solo);
   const path = `clients/${client.id}/content`;
 
   useEffect(() => {
@@ -102,30 +211,47 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
     setError("");
   }
 
-  async function choose(e) {
+  // `folder` is set when adding from a folder's own button.
+  async function choose(e, folder) {
     const chosen = [...e.target.files];
     e.target.value = "";
     if (!chosen.length) return;
     setError("");
-    try { setDraft(await readSelection(chosen)); } catch (err) { setError(err.message); }
+    try {
+      const next = await readSelection(chosen);
+      const one = next.posts.length === 1;
+      setDraft({ ...next, where: folder || (one ? SOLO : NEW_FOLDER), carousel: false });
+    } catch (err) { setError(err.message); }
+  }
+
+  // A post without a folder is one post, so several images become its slides.
+  function setWhere(where) {
+    setDraft({ ...draft, where, carousel: draft.posts.length > 1 && (where === SOLO || draft.carousel) });
   }
 
   const setPost = (i, change) => setDraft({ ...draft, posts: draft.posts.map((p, j) => (j === i ? { ...p, ...change } : p)) });
 
   async function upload() {
-    const start = await api(`${path}/uploads`, "POST", { types: draft.posts.map((p) => p.file.type) });
+    const posts = toPosts(draft);
+    const badLink = posts.map((p) => checkCanvaLink(p.canvaUrl).error).find(Boolean);
+    if (badLink) return badLink;
+    const solo = draft.where === SOLO;
+    const append = !solo && draft.where !== NEW_FOLDER;
+    const start = await api(`${path}/uploads`, "POST", { types: posts.map((p) => p.file.type), batchId: append ? draft.where : undefined });
     if (start.error) return start.error;
     for (const [i, u] of start.uploads.entries()) {
       setProgress(`Uploading ${i + 1} of ${start.uploads.length}…`);
-      const file = draft.posts[i].file;
+      const { file } = posts[i];
       const { error: uploadErr } = await supabase.storage.from(start.bucket).uploadToSignedUrl(u.path, u.token, file, { contentType: file.type });
       if (uploadErr) return `${file.name} didn't upload. Please try again.`;
     }
     const result = await api(path, "POST", {
       batchId: start.batchId,
-      title: draft.title,
-      note: draft.note,
-      posts: draft.posts.map(({ title, date, caption, canvaUrl }, i) => ({ file: start.uploads[i].file, title, date, caption, canvaUrl })),
+      title: solo ? draft.posts[0].title.trim() || "Post" : draft.title,
+      note: solo ? "" : draft.note,
+      solo,
+      append,
+      posts: posts.map(({ title, date, caption, canvaUrl }, i) => ({ file: start.uploads[i].file, title, date, caption, canvaUrl })),
     });
     return result.error;
   }
@@ -142,11 +268,22 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
     reload();
   }
 
-  async function savePost(batchId, changes) {
+  async function saveFolder(batchId, changes, message) {
     const result = await api(path, "PATCH", { batchId, ...changes });
     if (result.error) return result.error;
     await reload();
-    showToast("Post updated");
+    showToast(message);
+  }
+
+  async function savePost(batchId, changes, move) {
+    const result = await api(path, "PATCH", { batchId, ...changes });
+    if (result.error) return result.error;
+    if (move) {
+      const moved = await api(path, "PATCH", { batchId, files: changes.files, ...move });
+      if (moved.error) return moved.error;
+    }
+    await reload();
+    showToast(move ? "Post moved" : "Post updated");
   }
 
   async function remove(id) {
@@ -172,19 +309,40 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
       {!draft && (
         <label className={`${dark} inline-block mb-5`}>
           + Add Content
-          <input type="file" multiple accept="image/png,image/jpeg,image/webp,.json,application/json" onChange={choose} className="sr-only" />
+          <input type="file" multiple accept={ACCEPT} onChange={(e) => choose(e)} className="sr-only" />
         </label>
       )}
-      {!draft && <p className="font-sans text-[0.8rem] text-slate mb-5">Choose the images. If Claude gave you a content.json file, select it too and the captions fill in for you.</p>}
+      {!draft && <p className="font-sans text-[0.8rem] text-slate mb-5">Choose one image or several. Next, you can keep it as a single post or put it in a folder. If Claude gave you a content.json file, select it too and the captions fill in for you.</p>}
 
       {draft && (
         <form onSubmit={publish} className="bg-ivory border border-border rounded-2xl p-5 mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-            <label><span className={label}>Title</span><input name="batch-title" required maxLength={120} placeholder="February content" className={input} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
-            <label><span className={label}>Note to client (optional)</span><input maxLength={500} className={input} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></label>
+            <label className="sm:col-span-2"><span className={label}>Where should this go?</span>
+              <select className={input} value={draft.where} onChange={(e) => setWhere(e.target.value)}>
+                {!draft.fromClaude && <option value={SOLO}>On its own, no folder</option>}
+                <option value={NEW_FOLDER}>In a new folder</option>
+                {folders.map((c) => <option key={c.id} value={c.id}>In {c.title}</option>)}
+              </select>
+            </label>
+            {draft.where === NEW_FOLDER && <>
+              <label><span className={label}>Folder name</span><input name="batch-title" required maxLength={120} placeholder="February content" className={input} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+              <label><span className={label}>Note to client (optional)</span><input maxLength={500} className={input} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></label>
+            </>}
+            {draft.posts.length > 1 && !draft.fromClaude && (draft.where === SOLO
+              ? <p className="sm:col-span-2 font-sans text-[0.82rem] text-slate">These {draft.posts.length} images will be one carousel to swipe through.</p>
+              : <label className="sm:col-span-2 flex items-center gap-2.5 font-sans text-[0.85rem] text-ink cursor-pointer">
+                  <input type="checkbox" checked={draft.carousel} onChange={(e) => setDraft({ ...draft, carousel: e.target.checked })} />
+                  These {draft.posts.length} images are one carousel
+                </label>)}
           </div>
+          {draft.carousel && (
+            <div className="flex gap-2 overflow-x-auto mb-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {draft.posts.map((p, i) => <img key={p.preview} src={p.preview} alt={`Slide ${i + 1}`} className="w-16 h-auto rounded-lg border border-border flex-shrink-0" />)}
+            </div>
+          )}
           <div className="space-y-4">
-            {draft.posts.map((p, i) => (
+            {(draft.carousel ? draft.posts.slice(0, 1) : draft.posts).map((p, i) => (
               <div key={p.preview} className="bg-white border border-border rounded-2xl p-4 flex flex-col sm:flex-row gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.preview} alt="" className="w-28 h-auto self-start rounded-xl border border-border" />
@@ -194,6 +352,7 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
                     <label><span className={label}>Post date (optional)</span><input type="date" className={input} value={p.date} onChange={(e) => setPost(i, { date: e.target.value })} /></label>
                   </div>
                   <label className="block"><span className={label}>Caption</span><textarea rows={5} maxLength={5000} className={input} value={p.caption} onChange={(e) => setPost(i, { caption: e.target.value })} /></label>
+                  <label className="block"><span className={label}>Canva template link (optional)</span><input inputMode="url" placeholder="Paste the link here" className={input} value={p.canvaUrl} onChange={(e) => setPost(i, { canvaUrl: e.target.value })} /></label>
                 </div>
               </div>
             ))}
@@ -213,14 +372,28 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
         <ContentCampaigns
           campaigns={campaigns}
           showToast={showToast}
-          editor={(c, p, close) => <PostEditor post={p} onSave={(changes) => savePost(c.id, changes)} onClose={close} />}
-          actions={(c) => removing === c.id ? (
+          editor={(c, p, close) => <PostEditor post={p} batch={c} folders={folders} onSave={(changes, move) => savePost(c.id, changes, move)} onClose={close} />}
+          actions={(c) => renaming === c.id ? (
+            <BatchNameEditor batch={c} onSave={(changes) => saveFolder(c.id, changes, "Name updated")} onClose={() => setRenaming(null)} />
+          ) : ordering === c.id ? (
+            <OrderEditor batch={c} onSave={(changes) => saveFolder(c.id, changes, "Order updated")} onClose={() => setOrdering(null)} />
+          ) : removing === c.id ? (
             <div className="flex gap-2 flex-shrink-0">
               <button disabled={Boolean(progress)} onClick={() => remove(c.id)} className={danger}>{progress || "Remove for good"}</button>
               <button onClick={() => setRemoving(null)} className={light}>Keep</button>
             </div>
           ) : (
-            <button onClick={() => setRemoving(c.id)} className={`${light} flex-shrink-0 self-start sm:self-auto`}>Remove</button>
+            <div className="flex flex-wrap gap-2 flex-shrink-0 self-start sm:self-auto">
+              {!c.solo && !draft && (
+                <label className={light}>
+                  Add Posts
+                  <input type="file" multiple accept={ACCEPT} onChange={(e) => choose(e, c.id)} className="sr-only" />
+                </label>
+              )}
+              {!c.solo && groupSlides(c.posts).length > 1 && <button onClick={() => setOrdering(c.id)} className={light}>Reorder</button>}
+              <button onClick={() => setRenaming(c.id)} className={light}>Rename</button>
+              <button onClick={() => setRemoving(c.id)} className={light}>Remove</button>
+            </div>
           )}
         />
       )}

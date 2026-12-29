@@ -77,8 +77,9 @@ export default function ContentCampaigns({ campaigns, showToast, actions, editor
     }
   }
 
-  return campaigns.map((c, i) => (
-    <Campaign key={c.id} campaign={c} startOpen={i === 0} actions={actions} editor={editor} tools={{ loadFile, saveGraphics, copyCaption }} />
+  const newest = campaigns.find((c) => !c.solo);
+  return campaigns.map((c) => (
+    <Campaign key={c.id} campaign={c} startOpen={c === newest} actions={actions} editor={editor} tools={{ loadFile, saveGraphics, copyCaption }} />
   ));
 }
 
@@ -93,6 +94,8 @@ function Chevron({ open }) {
 function Campaign({ campaign: c, startOpen, actions, editor, tools }) {
   const [open, setOpen] = useState(startOpen);
   const posts = groupSlides(c.posts);
+  const row = (p, footer) => <Post key={p.file} post={p} tools={tools} editor={editor && ((close) => editor(c, p, close))} footer={footer} />;
+  if (c.solo) return <section className="mb-5">{posts.map((p) => row(p, actions?.(c)))}</section>;
   return (
     <section className="mb-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -105,14 +108,14 @@ function Campaign({ campaign: c, startOpen, actions, editor, tools }) {
         </button>
         {actions?.(c)}
       </div>
-      {open && <div className="space-y-3">{posts.map((p) => <Post key={p.file} post={p} tools={tools} editor={editor && ((close) => editor(c, p, close))} />)}</div>}
+      {open && <div className="space-y-3">{posts.map((p) => row(p))}</div>}
     </section>
   );
 }
 
 const button = "font-sans text-[0.82rem] font-semibold px-4 py-2.5 rounded-xl cursor-pointer transition-colors";
 
-function Post({ post: p, tools, editor }) {
+function Post({ post: p, tools, editor, footer }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(null); // slide shown full screen
@@ -146,13 +149,14 @@ function Post({ post: p, tools, editor }) {
                 {many ? `Save All ${items.length} Slides` : "Save Graphic"}
               </button>
               {p.canvaUrl && <a href={p.canvaUrl} target="_blank" rel="noreferrer" className={`${button} bg-white text-ink border border-border hover:border-ink no-underline`}>Edit in Canva</a>}
-              {editor && <button type="button" onClick={() => setEditing(true)} className={`${button} bg-white text-ink border border-border hover:border-ink`}>Edit Post</button>}
+              {editor && <button type="button" onClick={() => setEditing(true)} className={`${button} bg-white text-ink border border-border hover:border-ink`}>Edit or Move</button>}
             </div>
             {p.canvaUrl && <p className="font-sans text-[0.78rem] text-slate mt-3">Edit in Canva makes your own copy to change. The original stays the same.</p>}
             <p className="sm:hidden font-sans text-[0.78rem] text-slate mt-3">On your phone: tap {many ? "Save All" : "Save Graphic"}, then Save Image{many && "s"}. Or press and hold {many ? "a slide" : "the image"}.</p>
           </div>}
         </div>
       )}
+      {open && footer && <div className="px-5 pb-5">{footer}</div>}
       {viewing !== null && <Viewer title={p.title} items={items} start={viewing} tools={tools} onClose={() => setViewing(null)} />}
     </article>
   );

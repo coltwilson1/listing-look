@@ -1,11 +1,10 @@
 import { randomBytes, timingSafeEqual } from "crypto";
 import { groupSlides } from "./carousels";
-import { BUCKET, EXT, cleanDay, cleanText, ensureBucket, isBatchId, must, newBatchId, readBatches, saveBatch } from "./clientContent";
+import { BUCKET, EXT, cleanDay, cleanText, ensureBucket, isBatchId, MAX_FILES, must, newBatchId, readBatches, saveBatch } from "./clientContent";
 
 // Server-only. Lets the calendar task add finished designs to a client's
 // portal and swap in new graphics when a design is edited. CONTENT_SYNC_KEY
 // unlocks this and nothing else; without it, the connection is off.
-const MAX_FILES = 90;
 const FILE = /^[a-f0-9]{8}-\d{2}\.(png|jpg|webp)$/;
 const SOURCE = /^[\w-]{5,40}$/;
 
@@ -22,6 +21,7 @@ export async function listSynced(sb, userId) {
   return (await readBatches(sb, paths)).map((b) => ({
     id: b.id,
     title: b.title,
+    solo: Boolean(b.solo),
     posts: groupSlides(b.posts).map((p) => ({ title: p.title, date: p.date, slides: p.slides.length, source: p.source || "", version: p.version || "" })),
   }));
 }
@@ -77,7 +77,7 @@ export async function putPost(sb, userId, { batchId, batchTitle, post }) {
 
   const next = old ? groups.flatMap((p) => (p === old ? [slides] : [p.slides])) : [...groups.map((p) => p.slides), slides];
   if (next.flat().length > MAX_FILES) return { error: "This batch is full. Start a new one." };
-  next.sort((a, b) => (a[0].date || "9").localeCompare(b[0].date || "9"));
+  if (!batch.ordered) next.sort((a, b) => (a[0].date || "9").localeCompare(b[0].date || "9"));
   await saveBatch(sb, userId, { ...batch, posts: next.flat() });
   if (old) must(await sb.storage.from(BUCKET).remove(old.slides.map((s) => `${folder}/${s.file}`)));
   return { ok: true, updated: Boolean(old) };

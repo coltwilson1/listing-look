@@ -6,12 +6,12 @@ import { isUuid, MAX_POSTS, startBatch } from "@/app/lib/clientContent";
 export async function POST(req, { params }) {
   if (!isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
-  const { types } = await req.json().catch(() => ({}));
+  const { types, batchId } = await req.json().catch(() => ({}));
   try {
     const sb = serviceClient();
     const user = isUuid(id) ? (await sb.auth.admin.getUserById(id)).data.user : null;
     if (!user) return NextResponse.json({ error: "Account not found." }, { status: 404 });
-    const batch = await startBatch(sb, id, types);
+    const batch = await startBatch(sb, id, types, batchId);
     if (!batch) return NextResponse.json({ error: `Add 1 to ${MAX_POSTS} PNG, JPG or WebP images.` }, { status: 400 });
     return NextResponse.json(batch);
   } catch (err) {

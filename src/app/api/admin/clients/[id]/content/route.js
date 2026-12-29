@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { serviceClient } from "@/app/lib/accounts";
 import { isAdmin } from "@/app/lib/adminAuth";
-import { isBatchId, isUuid, listContent, publishBatch, removeBatch, updatePost } from "@/app/lib/clientContent";
+import { isBatchId, isUuid, listContent, movePost, publishBatch, removeBatch, renameBatch, reorderPosts, updatePost } from "@/app/lib/clientContent";
 
 const fail = (error, status) => NextResponse.json({ error }, { status });
 
@@ -32,7 +32,9 @@ export async function POST(req, { params }) {
 
 export async function PATCH(req, { params }) {
   return handle(req, params, "Couldn't save the change. Please try again.", async (sb, id) => {
-    const problem = await updatePost(sb, id, await req.json().catch(() => ({})));
+    const body = await req.json().catch(() => ({}));
+    const change = "order" in body ? reorderPosts : "to" in body ? movePost : "title" in body ? renameBatch : updatePost;
+    const problem = await change(sb, id, body);
     return problem ? fail(problem, 400) : NextResponse.json({ ok: true });
   });
 }
