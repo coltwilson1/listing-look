@@ -11,6 +11,7 @@ import { getFile, storeFile } from "@/app/lib/fileStorage";
 import SocialMediaOrderModal from "@/app/components/SocialMediaOrderModal";
 import PostcardOrderModal from "@/app/components/PostcardOrderModal";
 import ContentCampaigns from "@/app/components/ContentCampaigns";
+import MediaLibrary from "@/app/components/MediaLibrary";
 import { LogoImage } from "@/app/components/Logo";
 
 // ── Status config ─────────────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ function fmt(iso) {
 export default function PortalPage() {
   const [user, setUser]           = useState(null);
   const [loading, setLoading]     = useState(true);
-  const [view, setView]           = useState("orders"); // "orders" | "content" | "profile"
+  const [view, setView]           = useState("orders"); // "orders" | "content" | "media" | "profile"
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [sidebarOpen, setSidebarOpen]     = useState(false);
   const [socialOpen, setSocialOpen]       = useState(false);
@@ -121,6 +122,7 @@ export default function PortalPage() {
           {[
             { id: "orders",  label: "My Orders",  icon: "📦" },
             ...(content.length ? [{ id: "content", label: "My Content", icon: "🎨" }] : []),
+            { id: "media",   label: "My Media",   icon: "🎬" },
             { id: "profile", label: "My Profile", icon: "👤" },
           ].map((item) => (
             <button
@@ -205,6 +207,8 @@ export default function PortalPage() {
             />
           ) : view === "content" ? (
             <MyContentView campaigns={content} />
+          ) : view === "media" ? (
+            <MyMediaView />
           ) : (
             <ProfileView user={user} onUpdate={() => refreshUser()} />
           )}
@@ -219,15 +223,28 @@ export default function PortalPage() {
 
 // ── My Content ────────────────────────────────────────────────────────────────
 
-async function fetchContent() {
+// Calls one of the site's APIs as the signed-in client.
+async function clientApi(path, method = "GET", body) {
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/content", { headers: { Authorization: `Bearer ${session?.access_token}` } });
-    return res.ok ? (await res.json()).campaigns : [];
-  } catch { return []; }
+    const res = await fetch(`/api/${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json();
+    return res.ok ? data : { error: data.error || "Something went wrong. Please try again." };
+  } catch {
+    return { error: "Couldn't connect. Please try again." };
+  }
 }
 
-function MyContentView({ campaigns }) {
+async function fetchContent() {
+  return (await clientApi("content")).campaigns || [];
+}
+
+// Page with a heading and brief messages. children receives showToast.
+function PortalPageView({ title, intro, children }) {
   const [toast, setToast] = useState(null);
 
   function showToast(msg, type = "success") {
@@ -238,15 +255,37 @@ function MyContentView({ campaigns }) {
 
   return (
     <div className="max-w-[860px] mx-auto px-6 py-10">
-      <h1 className="font-serif text-[2rem] text-ink">My Content</h1>
-      <p className="font-sans text-[0.9rem] text-slate mt-1 mb-8">Made for you by Elevate. Save the graphic, copy the caption, and post.</p>
-      <ContentCampaigns campaigns={campaigns} showToast={showToast} />
+      <h1 className="font-serif text-[2rem] text-ink">{title}</h1>
+      <p className="font-sans text-[0.9rem] text-slate mt-1 mb-8">{intro}</p>
+      {children(showToast)}
       {toast && (
         <div role="status" className={`fixed bottom-6 inset-x-6 sm:left-auto z-[9999] px-5 py-3.5 rounded-2xl shadow-xl font-sans text-[0.88rem] font-semibold text-white ${toast.type === "error" ? "bg-red-600" : "bg-ink"}`}>
           {toast.msg}
         </div>
       )}
     </div>
+  );
+}
+
+function MyContentView({ campaigns }) {
+  return (
+    <PortalPageView title="My Content" intro="Made for you by Elevate. Save the graphic, copy the caption, and post.">
+      {(showToast) => <ContentCampaigns campaigns={campaigns} showToast={showToast} />}
+    </PortalPageView>
+  );
+}
+
+function MyMediaView() {
+  return (
+    <PortalPageView title="My Media" intro="Share b-roll, videos and photos with Elevate for your reels and posts. Only you and our team can see them.">
+      {(showToast) => (
+        <MediaLibrary
+          call={(method, { query = "", body } = {}) => clientApi(`media${query}`, method, body)}
+          showToast={showToast}
+          onUploaded={(count) => clientApi("media", "PATCH", { count })}
+        />
+      )}
+    </PortalPageView>
   );
 }
 

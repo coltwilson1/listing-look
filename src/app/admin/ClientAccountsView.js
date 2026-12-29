@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { USERNAME_HINT } from "@/app/lib/usernameRules";
+import MediaLibrary from "@/app/components/MediaLibrary";
 import ClientContentPanel from "./ClientContentPanel";
 import { api, danger, dark, light } from "./ui";
 
@@ -67,7 +68,7 @@ export default function ClientAccountsView({ showToast }) {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState(null);
-  const [mode, setMode] = useState("view"); // "view" | "edit" | "content" | "remove"
+  const [mode, setMode] = useState("view"); // "view" | "edit" | "content" | "media" | "remove"
   const [busy, setBusy] = useState(false);
   const [share, setShare] = useState(null); // { name, link } when an email couldn't be sent
 
@@ -222,10 +223,24 @@ export default function ClientAccountsView({ showToast }) {
                     <ClientForm initial={{ ...EMPTY, ...c }} submitLabel="Save Changes" onSubmit={(form) => saveClient(c.id, form)} onCancel={() => setMode("view")} />
                   ) : mode === "content" ? (
                     <ClientContentPanel client={c} showToast={showToast} onClose={() => setMode("view")} />
+                  ) : mode === "media" ? (
+                    <div>
+                      <div className="flex items-start justify-between gap-4 mb-5">
+                        <div>
+                          <p className="font-sans text-[0.95rem] font-semibold text-ink">Media from {c.name || c.email}</p>
+                          <p className="font-sans text-[0.82rem] text-slate mt-1">You both see these files. Download them to use in Canva, CapCut or anywhere else.</p>
+                        </div>
+                        <button onClick={() => setMode("view")} className={light}>Back</button>
+                      </div>
+                      <MediaLibrary
+                        call={(method, { query = "", body } = {}) => api(`clients/${c.id}/media${query}`, method, body)}
+                        showToast={showToast}
+                      />
+                    </div>
                   ) : mode === "remove" ? (
                     <div>
                       <p className="font-sans text-[0.92rem] font-semibold text-ink">Remove {c.name || c.email}?</p>
-                      <p className="font-sans text-[0.85rem] text-slate mt-1 mb-4">Their login, saved profile and pushed content will be deleted, and this can&apos;t be undone. Their orders will stay in your admin page.</p>
+                      <p className="font-sans text-[0.85rem] text-slate mt-1 mb-4">Their login, saved profile, pushed content and uploaded media will be deleted, and this can&apos;t be undone. Their orders will stay in your admin page.</p>
                       <div className="flex gap-2">
                         <button disabled={busy} onClick={() => removeClient(c)} className={danger}>{busy ? "Removing…" : "Remove Account"}</button>
                         <button onClick={() => setMode("view")} className={light}>Keep Account</button>
@@ -251,6 +266,7 @@ export default function ClientAccountsView({ showToast }) {
                       </dl>
                       <div className="flex flex-wrap gap-2 mt-5">
                         <button onClick={() => setMode("content")} className={dark}>Content</button>
+                        <button onClick={() => setMode("media")} className={dark}>Media</button>
                         <button onClick={() => setMode("edit")} className={light}>Edit</button>
                         <button disabled={busy} onClick={() => sendReset(c)} className={light}>{busy ? "Sending…" : "Send Password Link"}</button>
                         <button onClick={() => setMode("remove")} className={`${light} text-rose-600`}>Remove</button>

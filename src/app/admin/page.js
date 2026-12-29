@@ -56,7 +56,7 @@ const STATUS_OPTIONS = [
   { value: "revision",          label: "Revision Requested" },
   { value: "completed",         label: "Completed" },
 ];
-const NOTIF_ICONS = { "new-order": "🛒", "message": "💬", "revision": "✏️", "questionnaire": "📝" };
+const NOTIF_ICONS = { "new-order": "🛒", "message": "💬", "revision": "✏️", "questionnaire": "📝", "media": "🎬" };
 
 // ── Utilities ──────────────────────────────────────────────────────────────────
 function fmtDate(iso) {
@@ -232,6 +232,7 @@ export default function AdminPage() {
             unreadCount={unreadNotifs}
             onMarkRead={async () => { await markNotifsRead(); loadNotifications(); }}
             onClickOrder={(id) => {
+              if (id?.startsWith("media-")) return navigateTo("clients");
               if (id?.startsWith("bd-")) return navigateTo("questionnaires");
               const o = orders.find((x) => x.id === id);
               if (o) openOrderDetail(o);
