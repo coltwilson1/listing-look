@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { groupSlides } from "@/app/lib/carousels";
+import { usePostDrag } from "./usePostDrag";
 
 // Dates are plain YYYY-MM-DD, so format in UTC to avoid shifting a day.
 function fmtPostDate(date) {
@@ -17,7 +18,9 @@ const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 // Graphics with captions to copy and save. Used by the admin Promo Library and
 // by My Content in the client portal. Each post needs a `src`.
 // `editor(campaign, post, close)` adds an Edit button that shows what it returns.
-export default function ContentCampaigns({ campaigns, showToast, actions, editor }) {
+// `onDrop(campaign, post, { to, before })` lets posts be dragged between folders.
+export default function ContentCampaigns({ campaigns, showToast, actions, editor, onDrop }) {
+  const dnd = usePostDrag(onDrop);
   const files = useRef(new Map()); // image URL -> Promise<File>
   const ready = useRef(new Map()); // image URL -> File, once loaded
 
@@ -78,9 +81,36 @@ export default function ContentCampaigns({ campaigns, showToast, actions, editor
   }
 
   const newest = campaigns.find((c) => !c.solo);
-  return campaigns.map((c) => (
-    <Campaign key={c.id} campaign={c} startOpen={c === newest} actions={actions} editor={editor} tools={{ loadFile, saveGraphics, copyCaption }} />
-  ));
+  return (
+    <>
+      {campaigns.map((c) => (
+        <Campaign key={c.id} campaign={c} startOpen={c === newest} actions={actions} editor={editor} dnd={dnd} tools={{ loadFile, saveGraphics, copyCaption }} />
+      ))}
+      {dnd.drag && createPortal(<DragLayer drag={dnd.drag} folders={campaigns.filter((c) => !c.solo)} />, document.body)}
+    </>
+  );
+}
+
+// While dragging: the post under the pointer, and every folder within reach.
+function DragLayer({ drag, folders }) {
+  const places = [...folders.map((c) => [c.id, c.title]), ["solo", "On its own"], ["new", "+ New folder"]].filter(([id]) => id !== drag.from);
+  return (
+    <>
+      <div style={{ left: drag.x, top: drag.y }} className="fixed z-[210] pointer-events-none -translate-x-1/2 -translate-y-1/2 flex items-center gap-3 max-w-[260px] bg-white border border-brass rounded-xl shadow-xl p-2 pr-4 rotate-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={drag.post.slides[0].src} alt="" className="w-9 h-auto rounded" />
+        <span className="font-serif text-[0.95rem] leading-snug text-ink">{drag.post.title}</span>
+      </div>
+      <div data-tray-bar className="fixed z-[200] bottom-0 inset-x-0 bg-white border-t border-border shadow-xl px-4 pt-3 pb-5 select-none">
+        <p className="font-sans text-[0.78rem] font-semibold text-slate text-center mb-2">Drop it in a folder</p>
+        <div className="flex flex-wrap justify-center gap-2 max-h-[32vh] overflow-y-auto">
+          {places.map(([id, name]) => (
+            <div key={id} data-drop={id} data-tray="1" className={`font-sans text-[0.85rem] font-semibold px-4 py-3 rounded-xl border-2 border-dashed ${drag.target?.to === id ? "bg-ink text-white border-ink" : "bg-ivory text-ink border-border"}`}>{name}</div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
 }
 
 function Chevron({ open }) {
@@ -91,13 +121,15 @@ function Chevron({ open }) {
   );
 }
 
-function Campaign({ campaign: c, startOpen, actions, editor, tools }) {
+function Campaign({ campaign: c, startOpen, actions, editor, tools, dnd }) {
   const [open, setOpen] = useState(startOpen);
   const posts = groupSlides(c.posts);
-  const row = (p, footer) => <Post key={p.file} post={p} tools={tools} editor={editor && ((close) => editor(c, p, close))} footer={footer} />;
+  const row = (p, footer) => <Post key={p.file} post={p} tools={tools} editor={editor && ((close) => editor(c, p, close))} footer={footer} dnd={dnd} campaign={c} />;
+  const target = dnd.drag?.target;
+  const isTarget = target?.to === c.id && dnd.drag.from !== c.id;
   if (c.solo) return <section className="mb-5">{posts.map((p) => row(p, actions?.(c)))}</section>;
   return (
-    <section className="mb-8">
+    <section data-drop={c.id} className={`mb-8 rounded-2xl ${isTarget ? "outline outline-2 outline-offset-8 outline-brass" : ""}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-3 min-w-0 text-left bg-transparent border-none p-0 cursor-pointer">
           <Chevron open={open} />
@@ -108,14 +140,14 @@ function Campaign({ campaign: c, startOpen, actions, editor, tools }) {
         </button>
         {actions?.(c)}
       </div>
-      {open && <div className="space-y-3">{posts.map((p) => row(p))}</div>}
+      {open && <div className="space-y-3">{posts.map((p) => row(p))}{target?.to === c.id && target.before === "" && <div className="h-1 rounded-full bg-brass" />}</div>}
     </section>
   );
 }
 
 const button = "font-sans text-[0.82rem] font-semibold px-4 py-2.5 rounded-xl cursor-pointer transition-colors";
 
-function Post({ post: p, tools, editor, footer }) {
+function Post({ post: p, tools, editor, footer, dnd, campaign }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(null); // slide shown full screen
@@ -125,18 +157,27 @@ function Post({ post: p, tools, editor, footer }) {
     src: s.src,
     name: `${slug(p.title)}${many ? `-${i + 1}` : ""}.${s.file.split(".").pop()}`,
   }));
+  const faded = dnd.saving === p.file || dnd.drag?.post.file === p.file;
+  const dropsHere = dnd.drag?.target?.before === p.file;
   return (
-    <article className="bg-white rounded-2xl border border-border overflow-hidden">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="w-full flex items-center gap-4 p-3 pr-5 text-left bg-transparent border-none cursor-pointer">
+    <article data-post={p.file} className={`relative bg-white rounded-2xl border overflow-hidden transition-opacity ${dropsHere ? "border-border border-t-4 border-t-brass" : "border-border"} ${faded ? "opacity-40" : ""}`}>
+      <div onPointerDown={(e) => dnd.start(e, campaign, p, Boolean(e.target.closest("[data-grip]")))} className={`flex items-stretch ${dnd.enabled ? "select-none" : ""}`}>
+      {dnd.enabled && (
+        <span data-grip title="Drag to another folder" className="flex items-center justify-center w-10 flex-shrink-0 text-slate cursor-grab touch-none select-none">
+          <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor">{[3, 10, 17].flatMap((y) => [3, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" />))}</svg>
+        </span>
+      )}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex-1 min-w-0 flex items-center gap-4 p-3 pr-5 text-left bg-transparent border-none cursor-pointer ${dnd.enabled ? "pl-0" : ""}`}>
         {/* Plain img: next/image can't load private images */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.slides[0].src} alt="" width={1080} height={1350} loading="lazy" className="w-14 h-auto rounded-lg border border-border flex-shrink-0" />
+        <img src={p.slides[0].src} alt="" width={1080} height={1350} loading="lazy" draggable={false} className="w-14 h-auto rounded-lg border border-border flex-shrink-0" />
         <span className="flex-1 min-w-0">
           <span className="block font-sans text-[0.72rem] font-bold uppercase tracking-[0.1em] text-brass">{[date, many && `Carousel, ${p.slides.length} slides`].filter(Boolean).join(" · ")}</span>
           <span className="block font-serif text-[1.1rem] leading-snug text-ink mt-0.5">{p.title}</span>
         </span>
         <Chevron open={open} />
       </button>
+      </div>
 
       {open && (
         <div className="px-5 pb-5 pt-2 flex flex-col sm:flex-row gap-5">

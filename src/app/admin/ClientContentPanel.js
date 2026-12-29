@@ -286,6 +286,23 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
     showToast(move ? "Post moved" : "Post updated");
   }
 
+  // Dropped in the same folder it changes place; anywhere else it moves there.
+  async function drop(batch, post, { to, before }) {
+    const files = post.slides.map((s) => s.file);
+    let change = { files, to, folderName: "New folder" };
+    if (to === batch.id) {
+      const rest = groupSlides(batch.posts).filter((p) => p.file !== post.file);
+      const at = before ? rest.findIndex((p) => p.file === before) : rest.length;
+      if (at < 0) return; // dropped on itself
+      rest.splice(at, 0, post);
+      const order = rest.flatMap((p) => p.slides.map((s) => s.file));
+      if (order.join() === batch.posts.map((p) => p.file).join()) return;
+      change = { order };
+    }
+    const problem = await saveFolder(batch.id, change, change.order ? "Order updated" : to === "new" ? "Moved. Click Rename to name the folder" : "Post moved");
+    if (problem) showToast(problem, "error");
+  }
+
   async function remove(id) {
     setProgress("Removing…");
     const result = await api(`${path}?batch=${id}`, "DELETE");
@@ -368,10 +385,12 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
       {!draft && error && <p role="alert" className="font-sans text-[0.82rem] text-rose-600 mb-4">{error}</p>}
       {!campaigns && <p className="font-sans text-[0.85rem] text-slate">Loading…</p>}
       {campaigns?.length === 0 && !draft && !error && <p className="font-sans text-[0.85rem] text-slate">Nothing here yet. My Content appears in their portal once you add something.</p>}
+      {campaigns?.length > 0 && !draft && <p className="font-sans text-[0.8rem] text-slate mb-5">To move a post, drag it by the dots onto another folder. Drag it up or down to change the order.</p>}
       {campaigns && (
         <ContentCampaigns
           campaigns={campaigns}
           showToast={showToast}
+          onDrop={drop}
           editor={(c, p, close) => <PostEditor post={p} batch={c} folders={folders} onSave={(changes, move) => savePost(c.id, changes, move)} onClose={close} />}
           actions={(c) => renaming === c.id ? (
             <BatchNameEditor batch={c} onSave={(changes) => saveFolder(c.id, changes, "Name updated")} onClose={() => setRenaming(null)} />
