@@ -277,7 +277,7 @@ function MyContentView({ campaigns }) {
 
 function MyMediaView() {
   return (
-    <PortalPageView title="My Media" intro="Share b-roll, videos and photos with Elevate for your reels and posts. Only you and our team can see them.">
+    <PortalPageView title="My Media" intro="Share b-roll, videos and photos with Elevate for your reels and posts. Videos can be no longer than 30 seconds (max upload is 50 MB). Only you and our team can see them.">
       {(showToast) => (
         <MediaLibrary
           call={(method, { query = "", body } = {}) => clientApi(`media${query}`, method, body)}

@@ -113,7 +113,7 @@ export default function MediaLibrary({ call, showToast, onUploaded }) {
         <input type="file" multiple accept={MEDIA_ACCEPT} disabled={Boolean(progress)} onChange={upload} className="sr-only" />
       </label>
       <p className="font-sans text-[0.8rem] text-slate mt-2.5 mb-6">
-        {progress ? "Keep this page open until it finishes." : `Up to ${MAX_MEDIA_MB} MB per file. For longer videos, upload a few short clips.`}
+        {progress ? "Keep this page open until it finishes." : `Up to ${MAX_MEDIA_MB} MB per file. For longer videos, upload a few clips of 30 seconds or less.`}
       </p>
 
       {errors.length > 0 && (
