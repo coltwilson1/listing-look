@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { serviceClient } from "@/app/lib/accounts";
 import { isAdmin } from "@/app/lib/adminAuth";
-import { isBatchId, isUuid, listContent, publishBatch, removeBatch } from "@/app/lib/clientContent";
+import { isBatchId, isUuid, listContent, publishBatch, removeBatch, updatePost } from "@/app/lib/clientContent";
 
 const fail = (error, status) => NextResponse.json({ error }, { status });
 
@@ -26,6 +26,13 @@ export async function GET(req, { params }) {
 export async function POST(req, { params }) {
   return handle(req, params, "Couldn't publish the content. Please try again.", async (sb, id) => {
     const problem = await publishBatch(sb, id, await req.json().catch(() => ({})));
+    return problem ? fail(problem, 400) : NextResponse.json({ ok: true });
+  });
+}
+
+export async function PATCH(req, { params }) {
+  return handle(req, params, "Couldn't save the change. Please try again.", async (sb, id) => {
+    const problem = await updatePost(sb, id, await req.json().catch(() => ({})));
     return problem ? fail(problem, 400) : NextResponse.json({ ok: true });
   });
 }

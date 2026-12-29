@@ -39,9 +39,43 @@ async function readSelection(fileList) {
     note: info.note || "",
     posts: [...images].sort((a, b) => order(a) - order(b)).map((file) => {
       const p = info.posts.find((x) => x.file === file.name) || {};
-      return { file, preview: URL.createObjectURL(file), title: p.title || "", date: p.date || "", caption: p.caption || "" };
+      return { file, preview: URL.createObjectURL(file), title: p.title || "", date: p.date || "", caption: p.caption || "", canvaUrl: p.canvaUrl || "" };
     }),
   };
+}
+
+function PostEditor({ post, onSave, onClose }) {
+  const [form, setForm] = useState({ date: post.date, caption: post.caption, canvaUrl: post.canvaUrl || "" });
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+  async function save(e) {
+    e.preventDefault();
+    setError("");
+    setSaving(true);
+    const problem = await onSave({ files: post.slides.map((s) => s.file), ...form });
+    setSaving(false);
+    if (problem) setError(problem);
+    else onClose();
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-3">
+      <label className="block"><span className={label}>Post date (optional)</span><input type="date" className={input} value={form.date} onChange={set("date")} /></label>
+      <label className="block"><span className={label}>Caption</span><textarea rows={12} maxLength={5000} className={input} value={form.caption} onChange={set("caption")} /></label>
+      <label className="block">
+        <span className={label}>Canva template link (optional)</span>
+        <input inputMode="url" placeholder="Paste the link here" className={input} value={form.canvaUrl} onChange={set("canvaUrl")} />
+        <span className="block font-sans text-[0.78rem] text-slate mt-1.5">In Canva: Share, See all, Template link. They get their own copy, and your original stays the same.</span>
+      </label>
+      {error && <p role="alert" className="font-sans text-[0.82rem] text-rose-600">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving} className={dark}>{saving ? "Saving…" : "Save"}</button>
+        <button type="button" disabled={saving} onClick={onClose} className={light}>Cancel</button>
+      </div>
+    </form>
+  );
 }
 
 export default function ClientContentPanel({ client, showToast, onClose }) {
@@ -91,7 +125,7 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
       batchId: start.batchId,
       title: draft.title,
       note: draft.note,
-      posts: draft.posts.map(({ title, date, caption }, i) => ({ file: start.uploads[i].file, title, date, caption })),
+      posts: draft.posts.map(({ title, date, caption, canvaUrl }, i) => ({ file: start.uploads[i].file, title, date, caption, canvaUrl })),
     });
     return result.error;
   }
@@ -106,6 +140,13 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
     clearDraft();
     showToast(`Content is now in ${name}'s portal`);
     reload();
+  }
+
+  async function savePost(batchId, changes) {
+    const result = await api(path, "PATCH", { batchId, ...changes });
+    if (result.error) return result.error;
+    await reload();
+    showToast("Post updated");
   }
 
   async function remove(id) {
@@ -172,6 +213,7 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
         <ContentCampaigns
           campaigns={campaigns}
           showToast={showToast}
+          editor={(c, p, close) => <PostEditor post={p} onSave={(changes) => savePost(c.id, changes)} onClose={close} />}
           actions={(c) => removing === c.id ? (
             <div className="flex gap-2 flex-shrink-0">
               <button disabled={Boolean(progress)} onClick={() => remove(c.id)} className={danger}>{progress || "Remove for good"}</button>
