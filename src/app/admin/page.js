@@ -7,6 +7,7 @@ import { LogoImage } from "@/app/components/Logo";
 import { answerRows } from "@/app/brand-discovery/questions";
 import PromoLibraryView from "./PromoLibraryView";
 import ClientAccountsView from "./ClientAccountsView";
+import { api, danger, light } from "./ui";
 
 // Admin password is checked server-side (ADMIN_PASSWORD env var in Vercel);
 // the session is an httpOnly cookie sent automatically with these requests.
@@ -1110,6 +1111,7 @@ function AdminOrderDetailView({ order, onBack, onUpdate, showToast }) {
           <MessagesCard       order={currentOrder} onUpdate={refresh} showToast={showToast} />
           <AdminNotesCard     order={currentOrder} onUpdate={refresh} showToast={showToast} />
           <CancelOrderCard    order={currentOrder} onUpdate={refresh} showToast={showToast} />
+          <DeleteOrderCard    order={currentOrder} onDeleted={() => { onBack(); refresh(); }} showToast={showToast} />
         </div>
       </div>
     </div>
@@ -1539,6 +1541,36 @@ function AdminNotesCard({ order, onUpdate, showToast }) {
       >
         {saving ? "Saving…" : "Save Notes"}
       </button>
+    </div>
+  );
+}
+
+// ── Delete Order Card ──────────────────────────────────────────────────────────
+function DeleteOrderCard({ order, onDeleted, showToast }) {
+  const [confirm, setConfirm]   = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDelete() {
+    setDeleting(true);
+    const result = await api(`orders/${order.id}`, "DELETE");
+    setDeleting(false);
+    if (result.error) return showToast(result.error, "error");
+    showToast("Order deleted");
+    onDeleted();
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-rose-200 p-5">
+      <p className="font-sans text-[0.72rem] font-bold uppercase tracking-[0.1em] text-rose-500 mb-1">Delete Order</p>
+      <p className="font-sans text-[0.78rem] text-slate mb-3">Removes this order for you and the client. It can&apos;t be undone.</p>
+      {confirm ? (
+        <div className="flex gap-2">
+          <button onClick={handleDelete} disabled={deleting} className={danger}>{deleting ? "Deleting…" : "Delete for good"}</button>
+          <button onClick={() => setConfirm(false)} disabled={deleting} className={light}>Keep</button>
+        </div>
+      ) : (
+        <button onClick={() => setConfirm(true)} className={light}>Delete Order</button>
+      )}
     </div>
   );
 }
