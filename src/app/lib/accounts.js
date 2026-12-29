@@ -23,6 +23,12 @@ async function findUser(sb, matches) {
   }
 }
 
+export async function listAllUsers(sb) {
+  const all = [];
+  await findUser(sb, (u) => { all.push(u); return false; });
+  return all;
+}
+
 export function findByUsername(sb, username) {
   const wanted = normalizeUsername(username);
   return findUser(sb, (u) => u.app_metadata?.username === wanted);
@@ -33,4 +39,15 @@ export function findByIdentifier(sb, identifier) {
   const wanted = normalizeUsername(identifier);
   if (!wanted.includes("@")) return findByUsername(sb, wanted);
   return findUser(sb, (u) => u.email?.toLowerCase() === wanted);
+}
+
+// Fixed address: never build account links from the request's Host header.
+const SITE_URL = process.env.SITE_URL || "https://www.elevateyourmarketing.org";
+
+// One-time link for choosing a new password.
+export async function createPasswordLink(sb, email) {
+  const { data, error } = await sb.auth.admin.generateLink({ type: "recovery", email });
+  if (error) throw error;
+  // After "#" so the token never reaches server logs.
+  return `${SITE_URL}/reset-password#${data.properties.hashed_token}`;
 }

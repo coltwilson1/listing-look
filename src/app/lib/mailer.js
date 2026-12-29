@@ -7,23 +7,55 @@ function mailAccount() {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) throw new Error("GMAIL_USER / GMAIL_APP_PASSWORD are not configured");
-  return { user, transporter: nodemailer.createTransport({ service: "gmail", auth: { user, pass } }) };
+  return { user, transporter: nodemailer.createTransport({ service: "gmail", auth: { user, pass }, connectionTimeout: 10_000 }) };
 }
 
-export async function sendPasswordResetEmail({ to, username, link }) {
-  const { user, transporter } = mailAccount();
-  const account = username ? `the account "${username}"` : "your account";
-  await transporter.sendMail({
-    from: `"Elevate Marketing Co." <${user}>`,
-    to,
-    subject: "Reset your Elevate Marketing Co. password",
-    text: `We received a request to reset the password for ${account}.\n\nChoose a new password: ${link}\n\nThis link works once and expires soon. If you didn't ask for this, you can ignore this email.`,
-    html: `<div style="font-family:sans-serif;font-size:15px;color:#14243A;line-height:1.6">
-<p>We received a request to reset the password for ${escapeHtml(account)}.</p>
-<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#14243A;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none">Choose a new password</a></p>
-<p style="color:#555E6D">This link works once and expires soon. If you didn't ask for this, you can ignore this email.</p>
+// Checks that the sending account accepts our login. Sends nothing.
+export async function checkEmailConnection() {
+  try {
+    const { user, transporter } = mailAccount();
+    await transporter.verify();
+    return { ok: true, from: user };
+  } catch (err) {
+    console.error("Email check failed:", err);
+    if (/not configured/.test(err.message)) {
+      return { ok: false, problem: "GMAIL_USER or GMAIL_APP_PASSWORD is missing from your Vercel settings." };
+    }
+    if (err.code === "EAUTH") {
+      return { ok: false, problem: "Google rejected the email login. Create a new app password and save it as GMAIL_APP_PASSWORD in Vercel." };
+    }
+    return { ok: false, problem: "Couldn't connect to Google's email service. Try again in a few minutes." };
+  }
+}
+
+// Returns whether the email was accepted for delivery.
+export async function sendPasswordEmail({ to, username, link, welcome = false }) {
+  const intro = welcome
+    ? `Your Elevate Marketing Co. client portal is ready.${username ? ` Your username is ${username}.` : ""}`
+    : `We received a request to reset the password for ${username ? `the account "${username}"` : "your account"}.`;
+  const action = welcome ? "Choose your password" : "Choose a new password";
+  const note = welcome
+    ? "This link works once and expires soon. If it stops working, use \"Forgot password?\" on the login page to get a new one."
+    : "This link works once and expires soon. If you didn't ask for this, you can ignore this email.";
+
+  try {
+    const { user, transporter } = mailAccount();
+    await transporter.sendMail({
+      from: `"Elevate Marketing Co." <${user}>`,
+      to,
+      subject: welcome ? "Welcome to your Elevate Marketing Co. portal" : "Reset your Elevate Marketing Co. password",
+      text: `${intro}\n\n${action}: ${link}\n\n${note}`,
+      html: `<div style="font-family:sans-serif;font-size:15px;color:#14243A;line-height:1.6">
+<p>${escapeHtml(intro)}</p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#14243A;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none">${action}</a></p>
+<p style="color:#555E6D">${escapeHtml(note)}</p>
 </div>`,
-  });
+    });
+    return true;
+  } catch (err) {
+    console.error("Password email failed:", err);
+    return false;
+  }
 }
 
 // Emails a set of [label, value] rows to the site inbox via Google Workspace SMTP.

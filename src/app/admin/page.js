@@ -6,6 +6,7 @@ import { supabase } from "@/app/lib/supabase";
 import { LogoImage } from "@/app/components/Logo";
 import { answerRows } from "@/app/brand-discovery/questions";
 import PromoLibraryView from "./PromoLibraryView";
+import ClientAccountsView from "./ClientAccountsView";
 
 // Admin password is checked server-side (ADMIN_PASSWORD env var in Vercel);
 // the session is an httpOnly cookie sent automatically with these requests.
@@ -85,7 +86,7 @@ function unreadMsgCount(order) {
 
 // Remember the open section so a page refresh doesn't return to the dashboard.
 const VIEW_KEY = "admin-view";
-const SAVED_VIEWS = ["all-orders", "in-progress", "awaiting-approval", "completed", "questionnaires", "promo"];
+const SAVED_VIEWS = ["all-orders", "in-progress", "awaiting-approval", "completed", "questionnaires", "promo", "clients"];
 function savedView() {
   try {
     const v = sessionStorage.getItem(VIEW_KEY);
@@ -223,6 +224,7 @@ export default function AdminPage() {
               : view === "completed" ? "Completed"
               : view === "questionnaires" ? "Brand Discovery"
               : view === "promo" ? "Promo Library"
+              : view === "clients" ? "Client Accounts"
               : ""}
           </span>
           <NotificationBell
@@ -250,6 +252,8 @@ export default function AdminPage() {
             <QuestionnairesView showToast={showToast} />
           ) : view === "promo" ? (
             <PromoLibraryView showToast={showToast} />
+          ) : view === "clients" ? (
+            <ClientAccountsView showToast={showToast} />
           ) : view === "dashboard" ? (
             <DashboardView orders={orders} onSelectOrder={openOrderDetail} navigate={navigateTo} />
           ) : (
@@ -341,6 +345,7 @@ function AdminSidebar({ view, navigate, awaitingCount, onLogout, open }) {
     { id: "in-progress",        label: "In Progress",        icon: "⟳" },
     { id: "awaiting-approval",  label: "Awaiting Approval",  icon: "◉", badge: awaitingCount },
     { id: "completed",          label: "Completed",          icon: "✓" },
+    { id: "clients",            label: "Client Accounts",    icon: "☺" },
     { id: "questionnaires",     label: "Brand Discovery",    icon: "✎" },
     { id: "promo",              label: "Promo Library",      icon: "❖" },
   ];
