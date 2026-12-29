@@ -4,34 +4,36 @@ import { checkCanvaLink } from "./canvaLink";
 // Server-only. Content pushed to clients lives in a private Supabase Storage
 // bucket: <client id>/<batch id>.json plus images in <client id>/<batch id>/.
 // It is separate from orders, so clients are never charged for it.
-const BUCKET = "client-content";
+export const BUCKET = "client-content";
 const LINK_SECONDS = 60 * 60 * 12;
 export const MAX_POSTS = 40;
-const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+export const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
 const BATCH_ID = /^\d{13}-[a-f0-9]{8}$/;
 const FILE = /^\d{2}\.(png|jpg|webp)$/;
 export const isUuid = (v) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 export const isBatchId = (v) => BATCH_ID.test(v ?? "");
 
-const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
-const text = (v, max) => String(v ?? "").trim().slice(0, max);
+export const cleanDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
+export const cleanText = (v, max) => String(v ?? "").trim().slice(0, max);
 
-function must({ data, error }) {
+export function must({ data, error }) {
   if (error) throw error;
   return data;
 }
 
-async function ensureBucket(sb) {
+export async function ensureBucket(sb) {
   const { error } = await sb.storage.getBucket(BUCKET);
   if (error) must(await sb.storage.createBucket(BUCKET, { public: false }));
 }
+
+export const newBatchId = () => `${Date.now()}-${randomBytes(4).toString("hex")}`;
 
 // One-time upload links, so images go straight from the browser to storage.
 export async function startBatch(sb, userId, types) {
   if (!Array.isArray(types) || !types.length || types.length > MAX_POSTS || types.some((t) => !EXT[t])) return null;
   await ensureBucket(sb);
-  const batchId = `${Date.now()}-${randomBytes(4).toString("hex")}`;
+  const batchId = newBatchId();
   const uploads = await Promise.all(
     types.map(async (type, i) => {
       const file = `${String(i + 1).padStart(2, "0")}.${EXT[type]}`;
@@ -45,7 +47,7 @@ export async function startBatch(sb, userId, types) {
 // Makes a batch visible to the client, once every image has arrived.
 export async function publishBatch(sb, userId, { batchId, title, note, posts }) {
   if (!isBatchId(batchId) || !Array.isArray(posts) || !posts.length || posts.length > MAX_POSTS) return "Invalid content.";
-  if (!text(title, 120)) return "Please add a title.";
+  if (!cleanText(title, 120)) return "Please add a title.";
   if (posts.some((p) => !FILE.test(p?.file))) return "Invalid content.";
 
   const links = posts.map((p) => checkCanvaLink(p.canvaUrl));
@@ -58,13 +60,13 @@ export async function publishBatch(sb, userId, { batchId, title, note, posts }) 
 
   const batch = {
     id: batchId,
-    title: text(title, 120),
-    note: text(note, 500),
+    title: cleanText(title, 120),
+    note: cleanText(note, 500),
     posts: posts.map((p, i) => ({
       file: p.file,
-      title: text(p.title, 200) || `Post ${i + 1}`,
-      date: day(p.date),
-      caption: text(p.caption, 5000),
+      title: cleanText(p.title, 200) || `Post ${i + 1}`,
+      date: cleanDay(p.date),
+      caption: cleanText(p.caption, 5000),
       canvaUrl: links[i].url,
     })),
   };
@@ -73,7 +75,7 @@ export async function publishBatch(sb, userId, { batchId, title, note, posts }) 
 }
 
 // A fresh link each time, so an edited batch is never served from a cache.
-async function readBatches(sb, paths) {
+export async function readBatches(sb, paths) {
   if (!paths.length) return [];
   const links = must(await sb.storage.from(BUCKET).createSignedUrls(paths, 60));
   return Promise.all(
@@ -83,6 +85,10 @@ async function readBatches(sb, paths) {
       return res.json();
     })
   );
+}
+
+export async function saveBatch(sb, userId, batch) {
+  must(await sb.storage.from(BUCKET).upload(`${userId}/${batch.id}.json`, JSON.stringify(batch), { contentType: "application/json", upsert: true }));
 }
 
 // Edits one post. A carousel is several files sharing a date, with the caption
@@ -98,9 +104,9 @@ export async function updatePost(sb, userId, { batchId, files, date, caption, ca
   batch.posts = batch.posts.map((p) => {
     if (!files.includes(p.file)) return p;
     const isFirst = p.file === files[0];
-    return { ...p, date: day(date), caption: isFirst ? text(caption, 5000) : "", canvaUrl: isFirst ? link.url : "" };
+    return { ...p, date: cleanDay(date), caption: isFirst ? cleanText(caption, 5000) : "", canvaUrl: isFirst ? link.url : "" };
   });
-  must(await sb.storage.from(BUCKET).upload(path, JSON.stringify(batch), { contentType: "application/json", upsert: true }));
+  await saveBatch(sb, userId, batch);
   return null;
 }
 
