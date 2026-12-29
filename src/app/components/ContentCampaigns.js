@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { groupSlides } from "@/app/lib/carousels";
+import { isVideo } from "@/app/lib/mediaRules";
+import PostThumb from "./PostThumb";
 import { usePostDrag } from "./usePostDrag";
 
 // Dates are plain YYYY-MM-DD, so format in UTC to avoid shifting a day.
@@ -15,8 +17,16 @@ function fmtPostDate(date) {
 
 const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "graphic";
 
+function download(url, name) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+}
+
 // Graphics with captions to copy and save. Used by the admin Promo Library and
-// by My Content in the client portal. Each post needs a `src`.
+// by My Content in the client portal. Each post needs a `src`,
+// and can be an image or a reel.
 // `editor(campaign, post, close)` adds an Edit button that shows what it returns.
 // `onDrop(campaign, post, { to, before })` lets posts be dragged between folders.
 export default function ContentCampaigns({ campaigns, showToast, actions, editor, onDrop }) {
@@ -43,23 +53,32 @@ export default function ContentCampaigns({ campaigns, showToast, actions, editor
   // Takes one graphic, or every slide of a carousel, as [{ src, name }].
   async function saveGraphics(items) {
     const isPhone = window.matchMedia("(pointer: coarse)").matches;
+    const video = items.some(({ name }) => isVideo(name));
     try {
+      // Reels are large, so a computer downloads them directly and a phone only
+      // fetches one when asked.
+      if (video && !isPhone) {
+        for (const item of items) {
+          download(`${item.src}&download=${encodeURIComponent(item.name)}`, item.name);
+          if (items.length > 1) await new Promise((r) => setTimeout(r, 800));
+        }
+        return;
+      }
+      if (video && !items.every(({ src }) => ready.current.has(src))) showToast("Getting the video ready…");
       const loaded = items.map(({ src }) => ready.current.get(src));
       const all = loaded.every(Boolean) ? loaded : await Promise.all(items.map(({ src, name }) => loadFile(src, name)));
 
       if (isPhone) {
         // The share sheet is the only way a web page can save to the camera roll.
         if (navigator.canShare?.({ files: all })) await navigator.share({ files: all });
+        else if (video) items.forEach((item) => download(`${item.src}&download=${encodeURIComponent(item.name)}`, item.name));
         else showToast("Press and hold the image to save it");
         return;
       }
 
       for (const file of all) {
         const url = URL.createObjectURL(file);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = file.name;
-        a.click();
+        download(url, file.name);
         setTimeout(() => URL.revokeObjectURL(url), 10000);
         // Browsers drop downloads that start at the same moment.
         if (all.length > 1) await new Promise((r) => setTimeout(r, 300));
@@ -67,7 +86,7 @@ export default function ContentCampaigns({ campaigns, showToast, actions, editor
     } catch (err) {
       if (err.name === "AbortError") return; // closed the share sheet
       if (err.name === "NotAllowedError") showToast("Ready to save. Tap the button again");
-      else showToast("Couldn't save. Press and hold the image instead", "error");
+      else showToast(video ? "Couldn't save the video. Please try again" : "Couldn't save. Press and hold the image instead", "error");
     }
   }
 
@@ -97,8 +116,7 @@ function DragLayer({ drag, folders }) {
   return (
     <>
       <div style={{ left: drag.x, top: drag.y }} className="fixed z-[210] pointer-events-none -translate-x-1/2 -translate-y-1/2 flex items-center gap-3 max-w-[260px] bg-white border border-brass rounded-xl shadow-xl p-2 pr-4 rotate-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={drag.post.slides[0].src} alt="" className="w-9 h-auto rounded" />
+        <PostThumb src={drag.post.slides[0].src} name={drag.post.file} className="w-9 h-auto rounded" />
         <span className="font-serif text-[0.95rem] leading-snug text-ink">{drag.post.title}</span>
       </div>
       <div data-tray-bar className="fixed z-[200] bottom-0 inset-x-0 bg-white border-t border-border shadow-xl px-4 pt-3 pb-5 select-none">
@@ -153,6 +171,7 @@ function Post({ post: p, tools, editor, footer, dnd, campaign }) {
   const [viewing, setViewing] = useState(null); // slide shown full screen
   const date = fmtPostDate(p.date);
   const many = p.slides.length > 1;
+  const reel = !many && isVideo(p.file);
   const items = p.slides.map((s, i) => ({
     src: s.src,
     name: `${slug(p.title)}${many ? `-${i + 1}` : ""}.${s.file.split(".").pop()}`,
@@ -168,11 +187,9 @@ function Post({ post: p, tools, editor, footer, dnd, campaign }) {
         </span>
       )}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex-1 min-w-0 flex items-center gap-4 p-3 pr-5 text-left bg-transparent border-none cursor-pointer ${dnd.enabled ? "pl-0" : ""}`}>
-        {/* Plain img: next/image can't load private images */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.slides[0].src} alt="" width={1080} height={1350} loading="lazy" draggable={false} className="w-14 h-auto rounded-lg border border-border flex-shrink-0" />
+        <PostThumb src={p.slides[0].src} name={p.file} className="w-14 h-auto rounded-lg border border-border flex-shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block font-sans text-[0.72rem] font-bold uppercase tracking-[0.1em] text-brass">{[date, many && `Carousel, ${p.slides.length} slides`].filter(Boolean).join(" · ")}</span>
+          <span className="block font-sans text-[0.72rem] font-bold uppercase tracking-[0.1em] text-brass">{[date, reel && "Reel", many && `Carousel, ${p.slides.length} slides`].filter(Boolean).join(" · ")}</span>
           <span className="block font-serif text-[1.1rem] leading-snug text-ink mt-0.5">{p.title}</span>
         </span>
         <Chevron open={open} />
@@ -187,13 +204,13 @@ function Post({ post: p, tools, editor, footer, dnd, campaign }) {
             <div className="flex flex-wrap gap-2 mt-4">
               {p.caption && <button type="button" onClick={() => tools.copyCaption(p.caption)} className={`${button} bg-ink text-white border-none hover:bg-brass`}>Copy Caption</button>}
               <button type="button" onClick={() => tools.saveGraphics(items)} className={`${button} bg-white text-ink border border-border hover:border-ink`}>
-                {many ? `Save All ${items.length} Slides` : "Save Graphic"}
+                {many ? `Save All ${items.length} Slides` : reel ? "Save Video" : "Save Graphic"}
               </button>
               {p.canvaUrl && <a href={p.canvaUrl} target="_blank" rel="noreferrer" className={`${button} bg-white text-ink border border-border hover:border-ink no-underline`}>Edit in Canva</a>}
               {editor && <button type="button" onClick={() => setEditing(true)} className={`${button} bg-white text-ink border border-border hover:border-ink`}>Edit or Move</button>}
             </div>
             {p.canvaUrl && <p className="font-sans text-[0.78rem] text-slate mt-3">Edit in Canva makes your own copy to change. The original stays the same.</p>}
-            <p className="sm:hidden font-sans text-[0.78rem] text-slate mt-3">On your phone: tap {many ? "Save All" : "Save Graphic"}, then Save Image{many && "s"}. Or press and hold {many ? "a slide" : "the image"}.</p>
+            <p className="sm:hidden font-sans text-[0.78rem] text-slate mt-3">{reel ? "On your phone: tap Save Video and give it a moment. If asked, tap it again, then choose Save Video." : <>On your phone: tap {many ? "Save All" : "Save Graphic"}, then Save Image{many && "s"}. Or press and hold {many ? "a slide" : "the image"}.</>}</p>
           </div>}
         </div>
       )}
@@ -201,6 +218,13 @@ function Post({ post: p, tools, editor, footer, dnd, campaign }) {
       {viewing !== null && <Viewer title={p.title} items={items} start={viewing} tools={tools} onClose={() => setViewing(null)} />}
     </article>
   );
+}
+
+// Plays in place. The player's own button makes it full screen.
+function Reel({ src, title, large }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="px-5 py-16 text-center font-sans text-[0.82rem] text-slate bg-light-gray">This browser can&apos;t play this video. You can still save it.</p>;
+  return <video src={`${src}#t=0.1`} aria-label={title} controls playsInline preload="metadata" onError={() => setFailed(true)} className={`block mx-auto bg-black ${large ? "max-w-full max-h-[calc(100dvh-11rem)]" : "w-full h-auto max-h-[70vh]"}`} />;
 }
 
 // One graphic, or a strip you swipe through like an Instagram carousel.
@@ -247,6 +271,7 @@ function Slides({ title, items, loadFile, onOpen, large, start = 0, onChange }) 
       <div className="relative">
         <div ref={strip} onScroll={onScroll} className={`flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${large ? "" : "rounded-xl border border-border"}`}>
           {items.map(({ src, name }, i) => {
+            if (isVideo(name)) return <div key={src} className="w-full flex-shrink-0 snap-center snap-always self-center"><Reel src={src} title={title} large={large} /></div>;
             const image = (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={src} alt={many ? `${title}, slide ${i + 1}` : title} width={1080} height={1350} onLoad={() => loadFile(src, name).catch(() => {})} style={{ WebkitTouchCallout: "default" }} className={large ? "block w-auto h-auto max-w-full max-h-[calc(100dvh-11rem)] mx-auto sm:rounded-lg" : "block w-full h-auto"} />
@@ -262,7 +287,7 @@ function Slides({ title, items, loadFile, onOpen, large, start = 0, onChange }) 
         {many && !large && current > 0 && <button type="button" aria-label="Previous slide" onClick={() => go(current - 1)} className={`${overlay} left-2`}>‹</button>}
         {many && !large && current < items.length - 1 && <button type="button" aria-label="Next slide" onClick={() => go(current + 1)} className={`${overlay} right-2`}>›</button>}
       </div>
-      {!large && <p aria-live="polite" className="font-sans text-[0.78rem] text-slate text-center mt-2">{many && `${current + 1} of ${items.length} · `}Tap to enlarge</p>}
+      {!large && (many || !isVideo(items[0].name)) && <p aria-live="polite" className="font-sans text-[0.78rem] text-slate text-center mt-2">{many && `${current + 1} of ${items.length}`}{many && !isVideo(items[current].name) && " · "}{!isVideo(items[current].name) && "Tap to enlarge"}</p>}
       {/* Below the graphic, so nothing covers the words */}
       {large && many && (
         <div className="flex items-center justify-center gap-5 mt-4">
@@ -308,7 +333,7 @@ function Viewer({ title, items, start, tools, onClose }) {
   }, []);
 
   return createPortal(
-    <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (!e.target.closest("img, button")) onClose(); }} className="fixed inset-0 z-[9000] bg-black/95 flex flex-col items-center justify-center gap-4 py-4 sm:px-4">
+    <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (!e.target.closest("img, video, button")) onClose(); }} className="fixed inset-0 z-[9000] bg-black/95 flex flex-col items-center justify-center gap-4 py-4 sm:px-4">
       <Slides large title={title} items={items} start={start} loadFile={tools.loadFile} onChange={setCurrent} />
       <div className="flex gap-3">
         <button type="button" onClick={() => tools.saveGraphics([items[current]])} className={`${button} bg-white text-ink border border-white hover:bg-ivory`}>{items.length > 1 ? "Download This Slide" : "Download"}</button>

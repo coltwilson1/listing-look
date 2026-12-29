@@ -2,24 +2,28 @@ import { useEffect, useState } from "react";
 import ContentCampaigns from "@/app/components/ContentCampaigns";
 import { checkCanvaLink } from "@/app/lib/canvaLink";
 import { groupSlides } from "@/app/lib/carousels";
-import { supabase } from "@/app/lib/supabase";
+import { isVideo, MAX_MEDIA_MB, mediaType } from "@/app/lib/mediaRules";
+import { sendFile, TOO_LARGE } from "@/app/lib/sendFile";
+import PostThumb from "@/app/components/PostThumb";
 import { api, danger, dark, light } from "./ui";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const ACCEPT = [...IMAGE_TYPES, ".json", "application/json"].join();
+const ACCEPT = [...IMAGE_TYPES, "video/mp4", "video/quicktime", "video/webm", ".mp4", ".m4v", ".mov", ".webm", ".json", "application/json"].join();
 const SOLO = "solo";
 const NEW_FOLDER = "new";
 const MAX_BYTES = 25 * 1024 * 1024;
 const input = "w-full font-sans text-[0.88rem] text-ink bg-light-gray border border-border rounded-xl px-3.5 py-2.5 outline-none focus:border-brass";
 const label = "block font-sans text-[0.75rem] font-semibold text-slate mb-1.5";
 
-// Reads the chosen images plus an optional content file (same format as the
+// Reads the chosen images and reels plus an optional content file (same format as the
 // Promo Library) that fills in titles, dates and captions.
 async function readSelection(fileList) {
   const files = [...fileList];
-  const images = files.filter((f) => IMAGE_TYPES.includes(f.type)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  if (!images.length) throw new Error("Choose at least one PNG, JPG or WebP image.");
-  if (images.some((f) => f.size > MAX_BYTES)) throw new Error("Each image must be under 25 MB.");
+  const images = files.filter((f) => IMAGE_TYPES.includes(f.type) || isVideo(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (!images.length) throw new Error("Choose at least one image (PNG, JPG, WebP) or video (MP4, MOV, WebM).");
+  if (images.some((f) => !isVideo(f.name) && f.size > MAX_BYTES)) throw new Error("Each image must be under 25 MB.");
+  const long = images.find((f) => isVideo(f.name) && f.size > MAX_MEDIA_MB * 1024 * 1024);
+  if (long) throw new Error(`${long.name} is ${Math.ceil(long.size / 1024 / 1024)} MB. The limit for a reel is ${MAX_MEDIA_MB} MB.`);
 
   let info = { posts: [] };
   const json = files.find((f) => f.name.toLowerCase().endsWith(".json"));
@@ -32,7 +36,7 @@ async function readSelection(fileList) {
       throw new Error("That content file couldn't be read. Ask Claude to make it again.");
     }
     const missing = info.posts.filter((p) => !images.some((f) => f.name === p.file)).map((p) => p.file);
-    if (missing.length) throw new Error(`Also choose these images: ${missing.join(", ")}`);
+    if (missing.length) throw new Error(`Also choose these files: ${missing.join(", ")}`);
   }
 
   const order = (f) => {
@@ -166,8 +170,7 @@ function OrderEditor({ batch, onSave, onClose }) {
       <ol className="space-y-2 list-none p-0">
         {posts.map((p, i) => (
           <li key={p.file} className="flex items-center gap-2 bg-white border border-border rounded-xl p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.slides[0].src} alt="" className="w-9 h-auto rounded border border-border flex-shrink-0" />
+            <PostThumb src={p.slides[0].src} name={p.file} className="w-9 h-auto rounded border border-border flex-shrink-0" />
             <span className="flex-1 min-w-0 font-sans text-[0.82rem] leading-snug text-ink">{p.title}</span>
             <button type="button" aria-label={`Move ${p.title} up`} disabled={saving || i === 0} onClick={() => shift(i, -1)} className={arrow}>↑</button>
             <button type="button" aria-label={`Move ${p.title} down`} disabled={saving || i === posts.length - 1} onClick={() => shift(i, 1)} className={arrow}>↓</button>
@@ -199,6 +202,14 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
   useEffect(() => {
     api(path).then((d) => { setCampaigns(d.campaigns || []); if (d.error) setError(d.error); });
   }, [path]);
+
+  // Closing the page would cancel the upload, so ask first.
+  useEffect(() => {
+    if (!progress) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [progress]);
 
   async function reload() {
     const d = await api(path);
@@ -237,13 +248,15 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
     if (badLink) return badLink;
     const solo = draft.where === SOLO;
     const append = !solo && draft.where !== NEW_FOLDER;
-    const start = await api(`${path}/uploads`, "POST", { types: posts.map((p) => p.file.type), batchId: append ? draft.where : undefined });
+    const start = await api(`${path}/uploads`, "POST", { types: posts.map((p) => mediaType(p.file.name) ?? p.file.type), batchId: append ? draft.where : undefined });
     if (start.error) return start.error;
     for (const [i, u] of start.uploads.entries()) {
-      setProgress(`Uploading ${i + 1} of ${start.uploads.length}…`);
+      const step = start.uploads.length > 1 ? `Uploading ${i + 1} of ${start.uploads.length}` : "Uploading";
+      setProgress(`${step}…`);
       const { file } = posts[i];
-      const { error: uploadErr } = await supabase.storage.from(start.bucket).uploadToSignedUrl(u.path, u.token, file, { contentType: file.type });
-      if (uploadErr) return `${file.name} didn't upload. Please try again.`;
+      const wrong = await sendFile(u.uploadUrl, file, mediaType(file.name) ?? file.type, (pct) => setProgress(`${step}, ${pct}%`));
+      if (wrong === TOO_LARGE) return `${file.name} is bigger than your storage allows. Please export a smaller version.`;
+      if (wrong) return `${file.name} ${wrong}. Please try again.`;
     }
     const result = await api(path, "POST", {
       batchId: start.batchId,
@@ -329,7 +342,7 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
           <input type="file" multiple accept={ACCEPT} onChange={(e) => choose(e)} className="sr-only" />
         </label>
       )}
-      {!draft && <p className="font-sans text-[0.8rem] text-slate mb-5">Choose one image or several. Next, you can keep it as a single post or put it in a folder. If Claude gave you a content.json file, select it too and the captions fill in for you.</p>}
+      {!draft && <p className="font-sans text-[0.8rem] text-slate mb-5">Choose images, or reels up to {MAX_MEDIA_MB} MB each. Next, you can keep it as a single post or put it in a folder. If Claude gave you a content.json file, select it too and the captions fill in for you.</p>}
 
       {draft && (
         <form onSubmit={publish} className="bg-ivory border border-border rounded-2xl p-5 mb-6">
@@ -346,23 +359,21 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
               <label><span className={label}>Note to client (optional)</span><input maxLength={500} className={input} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></label>
             </>}
             {draft.posts.length > 1 && !draft.fromClaude && (draft.where === SOLO
-              ? <p className="sm:col-span-2 font-sans text-[0.82rem] text-slate">These {draft.posts.length} images will be one carousel to swipe through.</p>
+              ? <p className="sm:col-span-2 font-sans text-[0.82rem] text-slate">These {draft.posts.length} files will be one carousel to swipe through. To post them separately, choose a folder.</p>
               : <label className="sm:col-span-2 flex items-center gap-2.5 font-sans text-[0.85rem] text-ink cursor-pointer">
                   <input type="checkbox" checked={draft.carousel} onChange={(e) => setDraft({ ...draft, carousel: e.target.checked })} />
-                  These {draft.posts.length} images are one carousel
+                  These {draft.posts.length} files are one carousel
                 </label>)}
           </div>
           {draft.carousel && (
             <div className="flex gap-2 overflow-x-auto mb-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {draft.posts.map((p, i) => <img key={p.preview} src={p.preview} alt={`Slide ${i + 1}`} className="w-16 h-auto rounded-lg border border-border flex-shrink-0" />)}
+              {draft.posts.map((p, i) => <PostThumb key={p.preview} src={p.preview} name={p.file.name} alt={`Slide ${i + 1}`} className="w-16 h-auto rounded-lg border border-border flex-shrink-0" />)}
             </div>
           )}
           <div className="space-y-4">
             {(draft.carousel ? draft.posts.slice(0, 1) : draft.posts).map((p, i) => (
               <div key={p.preview} className="bg-white border border-border rounded-2xl p-4 flex flex-col sm:flex-row gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.preview} alt="" className="w-28 h-auto self-start rounded-xl border border-border" />
+                <PostThumb src={p.preview} name={p.file.name} className="w-28 h-auto self-start rounded-xl border border-border" />
                 <div className="flex-1 min-w-0 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label><span className={label}>Post title</span><input maxLength={200} placeholder={`Post ${i + 1}`} className={input} value={p.title} onChange={(e) => setPost(i, { title: e.target.value })} /></label>

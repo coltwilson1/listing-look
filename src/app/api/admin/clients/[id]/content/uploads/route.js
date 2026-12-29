@@ -12,7 +12,7 @@ export async function POST(req, { params }) {
     const user = isUuid(id) ? (await sb.auth.admin.getUserById(id)).data.user : null;
     if (!user) return NextResponse.json({ error: "Account not found." }, { status: 404 });
     const batch = await startBatch(sb, id, types, batchId);
-    if (!batch) return NextResponse.json({ error: `Add 1 to ${MAX_POSTS} PNG, JPG or WebP images.` }, { status: 400 });
+    if (!batch) return NextResponse.json({ error: `Add 1 to ${MAX_POSTS} images (PNG, JPG, WebP) or videos (MP4, MOV, WebM).` }, { status: 400 });
     return NextResponse.json(batch);
   } catch (err) {
     console.error("Starting content upload failed:", err);

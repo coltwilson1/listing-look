@@ -2,28 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MAX_MEDIA_MB, MEDIA_ACCEPT, mediaType } from "@/app/lib/mediaRules";
+import { sendFile } from "@/app/lib/sendFile";
 
 const light = "font-sans text-[0.8rem] font-semibold bg-white text-ink border border-border px-3.5 py-2 rounded-xl cursor-pointer no-underline hover:border-ink transition-colors disabled:opacity-50";
 
 function fmtSize(bytes) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
-// XMLHttpRequest because fetch can't report upload progress.
-function send(url, file, type, onProgress) {
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", type);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => {
-      if (xhr.status < 300) return resolve("");
-      const tooBig = xhr.status === 413 || /maximum allowed size/i.test(xhr.responseText);
-      resolve(tooBig ? "is too large" : "didn't upload");
-    };
-    xhr.onerror = () => resolve("didn't upload. Check your connection");
-    xhr.send(file);
-  });
 }
 
 function Preview({ file }) {
@@ -85,7 +69,7 @@ export default function MediaLibrary({ call, showToast, onUploaded }) {
       if (file.size > MAX_MEDIA_MB * 1024 * 1024) { problems.push(`${file.name} is ${fmtSize(file.size)}. The limit is ${MAX_MEDIA_MB} MB, so trim it into shorter clips.`); continue; }
       const start = await call("POST", { body: { name: file.name, size: file.size } });
       if (start.error) { problems.push(`${file.name}: ${start.error}`); continue; }
-      const problem = await send(start.uploadUrl, file, start.type, (pct) => setProgress(`${label}, ${pct}%`));
+      const problem = await sendFile(start.uploadUrl, file, start.type, (pct) => setProgress(`${label}, ${pct}%`));
       if (problem) problems.push(`${file.name} ${problem}.`);
       else done++;
     }

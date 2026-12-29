@@ -269,7 +269,7 @@ function PortalPageView({ title, intro, children }) {
 
 function MyContentView({ campaigns }) {
   return (
-    <PortalPageView title="My Content" intro="Made for you by Elevate. Save the graphic, copy the caption, and post.">
+    <PortalPageView title="My Content" intro="Made for you by Elevate. Save the graphic or video, copy the caption, and post.">
       {(showToast) => <ContentCampaigns campaigns={campaigns} showToast={showToast} />}
     </PortalPageView>
   );

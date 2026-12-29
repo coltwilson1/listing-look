@@ -3,16 +3,18 @@ import { checkCanvaLink } from "./canvaLink";
 import { groupSlides } from "./carousels";
 
 // Server-only. Content pushed to clients lives in a private Supabase Storage
-// bucket: <client id>/<batch id>.json plus images in <client id>/<batch id>/.
+// bucket: <client id>/<batch id>.json plus images and reels in <client id>/<batch id>/.
 // It is separate from orders, so clients are never charged for it.
 export const BUCKET = "client-content";
 const LINK_SECONDS = 60 * 60 * 12;
 export const MAX_POSTS = 40;
 export const MAX_FILES = 90; // per folder
 export const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+// The admin can add reels as well as images.
+const POST_EXT = { ...EXT, "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 
 const BATCH_ID = /^\d{13}-[a-f0-9]{8}$/;
-const FILE = /^([a-f0-9]{8}-)?\d{2}\.(png|jpg|webp)$/;
+const FILE = /^([a-f0-9]{8}-)?\d{2}\.(png|jpg|webp|mp4|mov|webm)$/;
 export const isUuid = (v) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 export const isBatchId = (v) => BATCH_ID.test(v ?? "");
 
@@ -31,18 +33,18 @@ export async function ensureBucket(sb) {
 
 export const newBatchId = () => `${Date.now()}-${randomBytes(4).toString("hex")}`;
 
-// One-time upload links, so images go straight from the browser to storage.
+// One-time upload links, so files go straight from the browser to storage.
 // With a folder's id, the images are for adding to that folder.
 export async function startBatch(sb, userId, types, folderId) {
-  if (!Array.isArray(types) || !types.length || types.length > MAX_POSTS || types.some((t) => !EXT[t])) return null;
+  if (!Array.isArray(types) || !types.length || types.length > MAX_POSTS || types.some((t) => !POST_EXT[t])) return null;
   await ensureBucket(sb);
   const batchId = isBatchId(folderId) ? folderId : newBatchId();
   const run = randomBytes(4).toString("hex"); // never reuses a name in the folder
   const uploads = await Promise.all(
     types.map(async (type, i) => {
-      const file = `${run}-${String(i + 1).padStart(2, "0")}.${EXT[type]}`;
-      const { path, token } = must(await sb.storage.from(BUCKET).createSignedUploadUrl(`${userId}/${batchId}/${file}`));
-      return { file, path, token };
+      const file = `${run}-${String(i + 1).padStart(2, "0")}.${POST_EXT[type]}`;
+      const { path, token, signedUrl } = must(await sb.storage.from(BUCKET).createSignedUploadUrl(`${userId}/${batchId}/${file}`));
+      return { file, path, token, uploadUrl: signedUrl };
     })
   );
   return { batchId, bucket: BUCKET, uploads };
@@ -71,7 +73,7 @@ export async function publishBatch(sb, userId, { batchId, title, note, posts, ap
 
   const stored = must(await sb.storage.from(BUCKET).list(`${userId}/${batchId}`, { limit: 1000 }));
   const names = new Set(stored.map((f) => f.name));
-  if (posts.some((p) => !names.has(p.file))) return "Some images didn't finish uploading. Please try again.";
+  if (posts.some((p) => !names.has(p.file))) return "Some files didn't finish uploading. Please try again.";
 
   const added = posts.map((p, i) => ({
     file: p.file,

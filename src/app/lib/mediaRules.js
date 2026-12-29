@@ -10,6 +10,8 @@ const TYPES = {
 };
 export const MEDIA_ACCEPT = `video/mp4,video/quicktime,video/webm,image/*,${Object.keys(TYPES).map((e) => `.${e}`).join(",")}`;
 
+export const isVideo = (name) => mediaType(name)?.startsWith("video/") ?? false;
+
 // Go by the extension: phones often leave the type of MOV and HEIC files blank.
 export function mediaType(name) {
   return TYPES[String(name).split(".").pop().toLowerCase()] ?? null;
