@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { groupSlides } from "@/app/lib/carousels";
 
 // Dates are plain YYYY-MM-DD, so format in UTC to avoid shifting a day.
@@ -114,6 +115,7 @@ const button = "font-sans text-[0.82rem] font-semibold px-4 py-2.5 rounded-xl cu
 function Post({ post: p, tools, editor }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [viewing, setViewing] = useState(null); // slide shown full screen
   const date = fmtPostDate(p.date);
   const many = p.slides.length > 1;
   const items = p.slides.map((s, i) => ({
@@ -135,7 +137,7 @@ function Post({ post: p, tools, editor }) {
 
       {open && (
         <div className="px-5 pb-5 pt-2 flex flex-col sm:flex-row gap-5">
-          <Slides title={p.title} items={items} loadFile={tools.loadFile} />
+          <Slides title={p.title} items={items} loadFile={tools.loadFile} onOpen={setViewing} />
           {editing ? <div className="flex-1 min-w-0">{editor(() => setEditing(false))}</div> : <div className="flex-1 min-w-0 flex flex-col">
             {p.caption && <p className="font-sans text-[0.85rem] leading-relaxed text-ink whitespace-pre-line break-words bg-light-gray rounded-xl px-4 py-3.5">{p.caption}</p>}
             <div className="flex flex-wrap gap-2 mt-4">
@@ -151,30 +153,123 @@ function Post({ post: p, tools, editor }) {
           </div>}
         </div>
       )}
+      {viewing !== null && <Viewer title={p.title} items={items} start={viewing} tools={tools} onClose={() => setViewing(null)} />}
     </article>
   );
 }
 
 // One graphic, or a strip you swipe through like an Instagram carousel.
-function Slides({ title, items, loadFile }) {
+// `large` fills the screen; otherwise tapping a graphic calls onOpen(index).
+function Slides({ title, items, loadFile, onOpen, large, start = 0, onChange }) {
   const strip = useRef(null);
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(start);
   const many = items.length > 1;
-  const go = (i) => strip.current.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" });
-  const arrow = "absolute top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 border border-border text-ink text-[1.2rem] leading-none cursor-pointer flex items-center justify-center shadow-sm";
+  function show(i) {
+    if (i === current || i < 0 || i >= items.length) return;
+    setCurrent(i);
+    onChange?.(i);
+  }
+  function go(i) {
+    show(i); // don't wait for the scroll event, or quick clicks get lost
+    strip.current.scrollTo({ left: i * strip.current.clientWidth, behavior: "instant" });
+  }
+  const latest = useRef(null);
+  useEffect(() => { latest.current = { go, current }; });
+
+  useEffect(() => {
+    strip.current.scrollLeft = start * strip.current.clientWidth;
+  }, [start]);
+
+  useEffect(() => {
+    if (!large) return;
+    const onKey = (e) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = latest.current.current + step;
+      if (next >= 0 && next < items.length) latest.current.go(next);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [large, items.length]);
+
+  const onScroll = (e) => show(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth));
+
+  const arrow = "rounded-full bg-white/90 border border-border text-ink text-[1.2rem] leading-none cursor-pointer flex items-center justify-center shadow-sm disabled:opacity-30 disabled:cursor-default";
+  const overlay = `${arrow} absolute top-1/2 -translate-y-1/2 w-9 h-9`;
   return (
-    <div className="w-full sm:w-[260px] flex-shrink-0 self-start">
+    <div className={large ? "w-full" : "w-full sm:w-[260px] flex-shrink-0 self-start"}>
       <div className="relative">
-        <div ref={strip} onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="flex overflow-x-auto snap-x snap-mandatory rounded-xl border border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {items.map(({ src, name }, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={src} src={src} alt={many ? `${title}, slide ${i + 1}` : title} width={1080} height={1350} onLoad={() => loadFile(src, name).catch(() => {})} style={{ WebkitTouchCallout: "default" }} className="w-full h-auto flex-shrink-0 snap-center snap-always" />
-          ))}
+        <div ref={strip} onScroll={onScroll} className={`flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${large ? "" : "rounded-xl border border-border"}`}>
+          {items.map(({ src, name }, i) => {
+            const image = (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={src} alt={many ? `${title}, slide ${i + 1}` : title} width={1080} height={1350} onLoad={() => loadFile(src, name).catch(() => {})} style={{ WebkitTouchCallout: "default" }} className={large ? "block w-auto h-auto max-w-full max-h-[calc(100dvh-11rem)] mx-auto sm:rounded-lg" : "block w-full h-auto"} />
+            );
+            const cell = "w-full flex-shrink-0 snap-center snap-always";
+            return large ? (
+              <div key={src} className={cell}>{image}</div>
+            ) : (
+              <button key={src} type="button" aria-haspopup="dialog" title="View larger" onClick={() => onOpen(i)} className={`${cell} p-0 border-none bg-transparent cursor-zoom-in`}>{image}</button>
+            );
+          })}
         </div>
-        {many && current > 0 && <button type="button" aria-label="Previous slide" onClick={() => go(current - 1)} className={`${arrow} left-2`}>‹</button>}
-        {many && current < items.length - 1 && <button type="button" aria-label="Next slide" onClick={() => go(current + 1)} className={`${arrow} right-2`}>›</button>}
+        {many && !large && current > 0 && <button type="button" aria-label="Previous slide" onClick={() => go(current - 1)} className={`${overlay} left-2`}>‹</button>}
+        {many && !large && current < items.length - 1 && <button type="button" aria-label="Next slide" onClick={() => go(current + 1)} className={`${overlay} right-2`}>›</button>}
       </div>
-      {many && <p aria-live="polite" className="font-sans text-[0.78rem] text-slate text-center mt-2">{current + 1} of {items.length}</p>}
+      {!large && <p aria-live="polite" className="font-sans text-[0.78rem] text-slate text-center mt-2">{many && `${current + 1} of ${items.length} · `}Tap to enlarge</p>}
+      {/* Below the graphic, so nothing covers the words */}
+      {large && many && (
+        <div className="flex items-center justify-center gap-5 mt-4">
+          <button type="button" aria-label="Previous slide" disabled={current === 0} onClick={() => go(current - 1)} className={`${arrow} w-11 h-11`}>‹</button>
+          <p aria-live="polite" className="font-sans text-[0.88rem] text-white">{current + 1} of {items.length}</p>
+          <button type="button" aria-label="Next slide" disabled={current === items.length - 1} onClick={() => go(current + 1)} className={`${arrow} w-11 h-11`}>›</button>
+        </div>
+      )}
     </div>
+  );
+}
+
+// Full-screen view. It sits on the page body, below the toast messages.
+function Viewer({ title, items, start, tools, onClose }) {
+  const box = useRef(null);
+  const close = useRef(onClose);
+  const [current, setCurrent] = useState(start);
+
+  useEffect(() => { close.current = onClose; });
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    box.current.querySelector("[data-close]").focus();
+    const onKey = (e) => {
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab") return;
+      // Keep the keyboard inside the viewer.
+      const buttons = [...box.current.querySelectorAll("button:enabled")];
+      const edge = e.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+      if (document.activeElement === edge || !box.current.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, []);
+
+  return createPortal(
+    <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (!e.target.closest("img, button")) onClose(); }} className="fixed inset-0 z-[9000] bg-black/95 flex flex-col items-center justify-center gap-4 py-4 sm:px-4">
+      <Slides large title={title} items={items} start={start} loadFile={tools.loadFile} onChange={setCurrent} />
+      <div className="flex gap-3">
+        <button type="button" onClick={() => tools.saveGraphics([items[current]])} className={`${button} bg-white text-ink border border-white hover:bg-ivory`}>{items.length > 1 ? "Download This Slide" : "Download"}</button>
+        <button type="button" data-close onClick={onClose} className={`${button} bg-transparent text-white border border-white/60 hover:border-white`}>Close</button>
+      </div>
+    </div>,
+    document.body
   );
 }
