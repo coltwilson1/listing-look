@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { createAccount, login, getCurrentUser, addOrderToUser } from "@/app/lib/auth";
+import { USERNAME_HINT } from "@/app/lib/usernameRules";
 
 export default function SuccessWithAccount({ contactName, email, order, onReset, onClose, children }) {
   const [mode, setMode]       = useState("create"); // "create" | "login"
   const [name, setName]       = useState(contactName || "");
+  const [username, setUsername]           = useState("");
   const [password, setPassword]           = useState("");
   const [confirmPassword, setConfirmPw]   = useState("");
   const [loginEmail, setLoginEmail]       = useState(email);
@@ -41,7 +43,7 @@ export default function SuccessWithAccount({ contactName, email, order, onReset,
     if (password.length < 6) return setError("Password must be at least 6 characters.");
     if (password !== confirmPassword) return setError("Passwords don't match.");
     setLoading(true);
-    const result = await createAccount({ name: name.trim(), email, password }, order);
+    const result = await createAccount({ name: name.trim(), username, email, password }, order);
     setLoading(false);
     if (!result.success) return setError(result.error);
     window.dispatchEvent(new CustomEvent("showToast", { detail: { message: `Confirmation email sent to ${email}` } }));
@@ -158,7 +160,12 @@ export default function SuccessWithAccount({ contactName, email, order, onReset,
               <input className={iCls} placeholder="Jane Smith" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div>
-              <label className={lCls}>Email</label>
+              <label className={lCls}>Username</label>
+              <input className={iCls} placeholder="yourteam" autoCapitalize="none" autoCorrect="off" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <p className="font-sans text-[0.74rem] text-slate/70 mt-1">{USERNAME_HINT}</p>
+            </div>
+            <div>
+              <label className={lCls}>Email (for password resets)</label>
               <input className={iCls + " opacity-60 cursor-not-allowed"} value={email} readOnly />
             </div>
             <div>
@@ -181,8 +188,8 @@ export default function SuccessWithAccount({ contactName, email, order, onReset,
         ) : (
           <form onSubmit={handleLogin} className="space-y-3">
             <div>
-              <label className={lCls}>Email</label>
-              <input className={iCls} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
+              <label className={lCls}>Username or Email</label>
+              <input className={iCls} autoCapitalize="none" autoCorrect="off" autoComplete="username" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
             </div>
             <div>
               <label className={lCls}>Password</label>

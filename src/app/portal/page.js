@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useRef } from "react";
 import {
-  getCurrentUser, login, logout, updateUser,
+  getCurrentUser, login, logout, requestPasswordReset, updateUser,
   updateOrderStatus, updateOrderById,
 } from "@/app/lib/auth";
 import { supabase } from "@/app/lib/supabase";
+import { USERNAME_HINT } from "@/app/lib/usernameRules";
 import { getFile, storeFile } from "@/app/lib/fileStorage";
 import SocialMediaOrderModal from "@/app/components/SocialMediaOrderModal";
 import PostcardOrderModal from "@/app/components/PostcardOrderModal";
@@ -138,7 +139,7 @@ export default function PortalPage() {
 
         {/* User info + logout */}
         <div className="px-4 pb-6 border-t border-white/10 pt-4">
-          <p className="font-sans text-[0.78rem] text-white/50 px-4 mb-2 truncate">{user.email}</p>
+          <p className="font-sans text-[0.78rem] text-white/50 px-4 mb-2 truncate">{user.username || user.email}</p>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-sans text-[0.88rem] text-white/50 hover:bg-white/10 hover:text-white transition-all border-none cursor-pointer"
@@ -199,22 +200,67 @@ export default function PortalPage() {
 // ── Login Screen ──────────────────────────────────────────────────────────────
 
 function LoginScreen({ onLogin }) {
-  const [email, setEmail]       = useState("");
+  const [mode, setMode]         = useState("login"); // "login" | "forgot" | "sent"
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError]       = useState("");
   const [loading, setLoading]   = useState(false);
+
+  function switchTo(next) {
+    setMode(next);
+    setError("");
+  }
+
+  async function handleForgot(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    const result = await requestPasswordReset(identifier);
+    setLoading(false);
+    if (!result.success) return setError(result.error);
+    setMode("sent");
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const result = await login(email, password);
+    const result = await login(identifier, password);
     setLoading(false);
     if (!result.success) return setError(result.error);
     onLogin(result.user);
   }
 
   const iCls = "w-full font-sans text-[0.9rem] bg-light-gray border border-border rounded-xl px-4 py-3 text-ink outline-none focus:border-brass focus:ring-2 focus:ring-brass/20 transition-all placeholder:text-slate/40";
+
+  if (mode !== "login") return (
+    <div className="min-h-screen bg-ivory flex items-center justify-center px-4">
+      <div className="w-full max-w-[440px]">
+        <a href="/" className="block mb-8"><LogoImage height={56} /></a>
+        <h1 className="font-serif text-[2rem] text-ink mb-1">{mode === "sent" ? "Check your email" : "Reset your password"}</h1>
+        <p className="font-sans text-[0.9rem] text-slate mb-8">
+          {mode === "sent"
+            ? "If we found your account, a reset link is on its way to the email saved on it. It can take a few minutes, so check spam too."
+            : "Enter your username or email. We'll send a reset link to the email saved on your account."}
+        </p>
+        {mode === "forgot" && (
+          <form onSubmit={handleForgot} className="space-y-4">
+            <div>
+              <label htmlFor="forgot-id" className="block font-sans text-[0.78rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1.5">Username or Email</label>
+              <input id="forgot-id" className={iCls} autoCapitalize="none" autoCorrect="off" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+            </div>
+            {error && <p role="alert" className="font-sans text-[0.82rem] text-brass">{error}</p>}
+            <button type="submit" disabled={loading} className="w-full font-sans bg-brass text-white font-semibold py-3.5 rounded-full hover:bg-brass-dark transition-colors text-[0.95rem] disabled:opacity-60 cursor-pointer border-none mt-2">
+              {loading ? "Sending…" : "Send Reset Link"}
+            </button>
+          </form>
+        )}
+        <p className="text-center mt-6">
+          <button onClick={() => switchTo("login")} className="font-sans text-[0.85rem] text-brass hover:underline bg-transparent border-none cursor-pointer">Back to log in</button>
+        </p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-ivory flex items-center justify-center px-4">
@@ -226,12 +272,16 @@ function LoginScreen({ onLogin }) {
         <p className="font-sans text-[0.9rem] text-slate mb-8">Log in to your client portal to track your orders.</p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block font-sans text-[0.78rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1.5">Email</label>
-            <input className={iCls} type="email" placeholder="jane@realty.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="login-id" className="block font-sans text-[0.78rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1.5">Username</label>
+            <input id="login-id" className={iCls} placeholder="yourteam" autoCapitalize="none" autoCorrect="off" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+            <p className="font-sans text-[0.76rem] text-slate/70 mt-1.5">No username yet? Use your email.</p>
           </div>
           <div>
-            <label className="block font-sans text-[0.78rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1.5">Password</label>
-            <input className={iCls} type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="login-password" className="block font-sans text-[0.78rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1.5">Password</label>
+              <button type="button" onClick={() => switchTo("forgot")} className="font-sans text-[0.8rem] text-brass hover:underline bg-transparent border-none cursor-pointer p-0">Forgot password?</button>
+            </div>
+            <input id="login-password" className={iCls} type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="font-sans text-[0.82rem] text-brass">{error}</p>}
           <button
@@ -801,6 +851,8 @@ function OrderDetailView({ order, user, onBack, onRefresh }) {
 
 function ProfileView({ user, onUpdate }) {
   const [name, setName]               = useState(user.name || "");
+  const [username, setUsername]       = useState(user.username || "");
+  const [usernameMsg, setUsernameMsg] = useState("");
   const [brokerage, setBrokerage]     = useState(user.brokerage || "");
   const [mobilePhone, setMobilePhone] = useState(user.mobilePhone || "");
   const [officePhone, setOfficePhone] = useState(user.officePhone || "");
@@ -853,6 +905,27 @@ function ProfileView({ user, onUpdate }) {
     else setProfileMsg("Save failed — please try again.");
   }
 
+  async function saveUsername(e) {
+    e.preventDefault();
+    setUsernameMsg("");
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return setUsernameMsg("Not logged in.");
+    try {
+      const res = await fetch("/api/auth/username", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ username }),
+      });
+      const data = await res.json();
+      if (!res.ok) return setUsernameMsg(data.error);
+      setUsername(data.username);
+      setUsernameMsg("Username saved! Use it the next time you log in.");
+      onUpdate();
+    } catch {
+      setUsernameMsg("Couldn't save the username. Please try again.");
+    }
+  }
+
   async function changePassword(e) {
     e.preventDefault();
     setPwMsg("");
@@ -862,7 +935,8 @@ function ProfileView({ user, onUpdate }) {
     if (signInErr) return setPwMsg("Current password is incorrect.");
     const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
     if (updateErr) return setPwMsg(updateErr.message);
-    setPwMsg("Password changed!");
+    await supabase.auth.signOut({ scope: "others" });
+    setPwMsg("Password changed! Anyone else using this account will need the new one.");
     setCurrentPw(""); setNewPw(""); setConfirmPw("");
   }
 
@@ -960,6 +1034,23 @@ function ProfileView({ user, onUpdate }) {
           {profileMsg && <p className="font-sans text-[0.82rem] text-brass">{profileMsg}</p>}
           <button type="submit" className="font-sans bg-brass text-white font-semibold px-7 py-2.5 rounded-full hover:bg-brass-dark transition-colors border-none cursor-pointer text-[0.9rem]">
             Save Changes
+          </button>
+        </form>
+      </div>
+
+      {/* Username */}
+      <div className="bg-white rounded-2xl border border-border p-6">
+        <p className="font-sans text-[0.75rem] font-bold uppercase tracking-[0.1em] text-slate mb-1">Username</p>
+        <p className="font-sans text-[0.82rem] text-slate/70 mb-4">Your whole team can log in with this username and your password. Reset links still go to {user.email}.</p>
+        <form onSubmit={saveUsername} className="space-y-4">
+          <div>
+            <label htmlFor="username" className={lCls}>Username</label>
+            <input id="username" className={iCls} placeholder="yourteam" autoCapitalize="none" autoCorrect="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <p className="font-sans text-[0.76rem] text-slate/70 mt-1.5">{USERNAME_HINT}</p>
+          </div>
+          {usernameMsg && <p role="status" className="font-sans text-[0.82rem] text-brass">{usernameMsg}</p>}
+          <button type="submit" className="font-sans bg-brass text-white font-semibold px-7 py-2.5 rounded-full hover:bg-brass-dark transition-colors border-none cursor-pointer text-[0.9rem]">
+            Save Username
           </button>
         </form>
       </div>

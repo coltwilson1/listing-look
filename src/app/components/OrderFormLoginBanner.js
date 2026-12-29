@@ -17,12 +17,12 @@ export default function OrderFormLoginBanner({ onLogin }) {
   const [error, setError]       = useState("");
   const [loading, setLoading]   = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     if (!email.trim() || !password) return setError("Please fill in both fields.");
     setLoading(true);
-    const result = login(email, password);
+    const result = await login(email, password);
     setLoading(false);
     if (!result.success) return setError(result.error);
     onLogin(result.user);
@@ -52,11 +52,13 @@ export default function OrderFormLoginBanner({ onLogin }) {
         <form onSubmit={handleSubmit} className="bg-white px-4 pb-4 pt-3 space-y-3 border-t border-border">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-sans text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1">Email</label>
+              <label className="block font-sans text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-slate mb-1">Username or Email</label>
               <input
                 className={iCls}
-                type="email"
-                placeholder="jane@realty.com"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="username"
+                placeholder="yourteam"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoFocus

@@ -12,38 +12,48 @@ export function generateOrderId() {
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
-export async function createAccount({ name, email, password, brokerage = "" }, initialOrder = null) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) return { success: false, error: error.message };
-
-  const userId = data.user?.id;
-  if (!userId) return { success: false, error: "Signup failed — please try again." };
-
-  await supabase.from("profiles").insert({ id: userId, name, brokerage });
-
-  if (initialOrder) {
-    // Order was already saved by /api/orders/submit — just link it to the new user
-    await supabase.from("orders").update({
-      user_id: userId,
-      client_name: name,
-      client_email: email.toLowerCase(),
-      client_brokerage: brokerage,
-    }).eq("id", initialOrder.id);
+async function postAuth(path, body) {
+  try {
+    const res = await fetch(`/api/auth/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    return res.ok ? data : { error: data.error || "Something went wrong. Please try again." };
+  } catch {
+    return { error: "Couldn't connect. Please try again." };
   }
-
-  const user = await getCurrentUser();
-  return { success: true, user };
 }
 
-export async function login(email, password) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { success: false, error: "Incorrect email or password." };
-  const user = await getCurrentUser();
-  return { success: true, user };
+async function startSession({ access_token, refresh_token }) {
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+  if (error) return { success: false, error: "Couldn't log you in. Please try again." };
+  return { success: true, user: await getCurrentUser() };
+}
+
+export async function createAccount({ name, username, email, password, brokerage = "" }, initialOrder = null) {
+  const data = await postAuth("signup", { name, username, email, password, brokerage, orderId: initialOrder?.id });
+  if (data.error) return { success: false, error: data.error };
+  if (data.needsConfirmation) return { success: true, user: null };
+  return startSession(data);
+}
+
+// identifier: username or email
+export async function login(identifier, password) {
+  const data = await postAuth("login", { identifier, password });
+  if (data.error) return { success: false, error: data.error };
+  return startSession(data);
+}
+
+export async function requestPasswordReset(identifier) {
+  const data = await postAuth("forgot", { identifier });
+  return data.error ? { success: false, error: data.error } : { success: true };
 }
 
 export async function logout() {
-  await supabase.auth.signOut();
+  // Only this device: teammates sharing the account stay logged in.
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export async function getCurrentUser() {
@@ -60,6 +70,7 @@ export async function getCurrentUser() {
   return {
     id: user.id,
     email: user.email,
+    username: user.app_metadata?.username || "",
     name: profile?.name || "",
     brokerage: profile?.brokerage || "",
     mobilePhone: profile?.mobile_phone || "",
