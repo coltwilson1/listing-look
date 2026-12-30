@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { checkQuestionnaireKey } from "@/app/lib/adminAuth";
+import { readDiscoveryKey } from "@/app/lib/adminAuth";
+import { stampDiscovery } from "@/app/lib/clientDiscovery";
 import { sendFormEmail } from "@/app/lib/mailer";
 import { saveSubmission, serviceClient } from "@/app/lib/questionnaireStore";
 import { ALL_FIELDS, answerRows, applies } from "@/app/brand-discovery/questions";
@@ -15,7 +16,8 @@ export async function POST(req) {
   const { key, company } = body ?? {};
   const answers = body?.answers ?? {};
 
-  if (!checkQuestionnaireKey(key)) return NextResponse.json({ error: "This link is no longer valid." }, { status: 404 });
+  const invite = readDiscoveryKey(key);
+  if (!invite) return NextResponse.json({ error: "This link is no longer valid." }, { status: 404 });
   // Honeypot: real visitors never see or fill the "company" field.
   if (company) return NextResponse.json({ ok: true });
 
@@ -36,6 +38,7 @@ export async function POST(req) {
     id: `bd-${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 8)}`,
     submittedAt: new Date().toISOString(),
     answers: clean,
+    ...(invite.clientId && { clientId: invite.clientId }),
   };
 
   // Save and email independently — succeed if at least one lands.
@@ -58,6 +61,9 @@ export async function POST(req) {
     );
   }
 
+  if (invite.clientId) {
+    await stampDiscovery(serviceClient(), invite.clientId, "discovery_done").catch((err) => console.error("Marking discovery done failed:", err));
+  }
   await serviceClient()
     .from("admin_notifications")
     .insert({

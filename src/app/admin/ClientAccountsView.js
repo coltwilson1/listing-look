@@ -3,6 +3,7 @@ import { BUSINESS, PERSONAL } from "@/app/lib/accountType";
 import { USERNAME_HINT } from "@/app/lib/usernameRules";
 import MediaLibrary from "@/app/components/MediaLibrary";
 import ClientContentPanel from "./ClientContentPanel";
+import ClientDiscoveryPanel from "./ClientDiscoveryPanel";
 import ClientPlanPanel, { LastCallCard, PlanBadge } from "./ClientPlanPanel";
 import { api, danger, dark, light } from "./ui";
 
@@ -102,14 +103,14 @@ function ClientForm({ initial, submitLabel, onSubmit, onCancel }) {
   );
 }
 
-export default function ClientAccountsView({ showToast }) {
+export default function ClientAccountsView({ showToast, onOpenQuestionnaire }) {
   const [clients, setClients] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [email, setEmail] = useState(null);
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState(null);
-  const [mode, setMode] = useState("view"); // "view" | "edit" | "content" | "media" | "remove"
+  const [mode, setMode] = useState("view"); // "view" | "edit" | "content" | "media" | "discovery" | "remove"
   const [busy, setBusy] = useState(false);
   const [share, setShare] = useState(null); // { name, link } when an email couldn't be sent
 
@@ -266,6 +267,8 @@ export default function ClientAccountsView({ showToast }) {
                     <ClientForm initial={{ ...EMPTY, ...c }} submitLabel="Save Changes" onSubmit={(form) => saveClient(c.id, form)} onCancel={() => setMode("view")} />
                   ) : mode === "content" ? (
                     <ClientContentPanel client={c} showToast={showToast} onClose={() => setMode("view")} />
+                  ) : mode === "discovery" ? (
+                    <ClientDiscoveryPanel client={c} showToast={showToast} onOpen={onOpenQuestionnaire} onClose={() => setMode("view")} />
                   ) : mode === "media" ? (
                     <div>
                       <div className="flex items-start justify-between gap-4 mb-5">
@@ -309,6 +312,7 @@ export default function ClientAccountsView({ showToast }) {
                       <div className="flex flex-wrap gap-2 mt-5">
                         <button onClick={() => setMode("content")} className={dark}>Content</button>
                         <button onClick={() => setMode("media")} className={dark}>Media</button>
+                        <button onClick={() => setMode("discovery")} className={dark}>Brand Discovery</button>
                         <button onClick={() => setMode("edit")} className={light}>Edit</button>
                         <button disabled={busy} onClick={() => sendReset(c)} className={light}>{busy ? "Sending…" : "Send Password Link"}</button>
                         <button onClick={() => setMode("remove")} className={`${light} text-rose-600`}>Remove</button>

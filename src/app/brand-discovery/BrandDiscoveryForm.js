@@ -177,9 +177,12 @@ function Field({ field, value, onChange }) {
   );
 }
 
-export default function BrandDiscoveryForm({ inviteKey }) {
+// clientId and known come with a client's own link: their draft is kept apart
+// from anyone else's on the device, and the basics are filled in.
+export default function BrandDiscoveryForm({ inviteKey, clientId, known }) {
+  const draftKey = clientId ? `${DRAFT_KEY}-${clientId}` : DRAFT_KEY;
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState(known || {});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -190,15 +193,15 @@ export default function BrandDiscoveryForm({ inviteKey }) {
   // Restore a saved draft so agents can come back and finish later.
   useEffect(() => {
     try {
-      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      const d = JSON.parse(localStorage.getItem(draftKey) || "null");
       if (d?.answers) { setAnswers(d.answers); setStep(Math.min(d.step || 0, STEPS.length - 1)); }
     } catch {}
     loaded.current = true;
-  }, []);
+  }, [draftKey]);
   useEffect(() => {
     if (!loaded.current || submitted) return;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ answers, step })); } catch {}
-  }, [answers, step, submitted]);
+    try { localStorage.setItem(draftKey, JSON.stringify({ answers, step })); } catch {}
+  }, [answers, step, submitted, draftKey]);
 
   const current = STEPS[step];
   // The color questions wait until they say whether they have colors in mind.
@@ -231,7 +234,7 @@ export default function BrandDiscoveryForm({ inviteKey }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
-      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      try { localStorage.removeItem(draftKey); } catch {}
       setSubmitted(true);
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {

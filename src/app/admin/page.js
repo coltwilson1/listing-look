@@ -107,6 +107,7 @@ export default function AdminPage() {
   const [view, setView]             = useState("dashboard");
   const [orders, setOrders]         = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [questionnaireId, setQuestionnaireId] = useState(null); // the one to open
   const [notifications, setNotifications] = useState([]);
   const [sidebarOpen, setSidebarOpen]     = useState(false);
   const [toast, setToast]           = useState(null);
@@ -177,7 +178,13 @@ export default function AdminPage() {
     }
   }
 
+  function openQuestionnaire(id) {
+    navigateTo("questionnaires");
+    setQuestionnaireId(id);
+  }
+
   function navigateTo(v, filter = null) {
+    setQuestionnaireId(null);
     saveView(v);
     setView(v);
     setSelectedOrder(null);
@@ -245,7 +252,7 @@ export default function AdminPage() {
             }}
             onClickOrder={(id) => {
               if (/^(media|plan)-/.test(id || "")) return navigateTo("clients");
-              if (id?.startsWith("bd-")) return navigateTo("questionnaires");
+              if (id?.startsWith("bd-")) return openQuestionnaire(id);
               const o = orders.find((x) => x.id === id);
               if (o) openOrderDetail(o);
             }}
@@ -262,13 +269,13 @@ export default function AdminPage() {
               showToast={showToast}
             />
           ) : view === "questionnaires" ? (
-            <QuestionnairesView showToast={showToast} onDeleted={loadNotifications} />
+            <QuestionnairesView key={questionnaireId} initialId={questionnaireId} showToast={showToast} onDeleted={loadNotifications} />
           ) : view === "promo" ? (
             <PromoLibraryView showToast={showToast} />
           ) : view === "promo-codes" ? (
             <PromoCodesView showToast={showToast} />
           ) : view === "clients" ? (
-            <ClientAccountsView showToast={showToast} />
+            <ClientAccountsView showToast={showToast} onOpenQuestionnaire={openQuestionnaire} />
           ) : view === "dashboard" ? (
             <DashboardView orders={orders} onSelectOrder={openOrderDetail} navigate={navigateTo} />
           ) : (
@@ -505,9 +512,13 @@ function NotificationBell({ notifications, unreadCount, onMarkRead, onClear, onC
 }
 
 // ── Brand Discovery Questionnaires ─────────────────────────────────────────────
-function QuestionnairesView({ showToast, onDeleted }) {
+function QuestionnairesView({ initialId, showToast, onDeleted }) {
   const [data, setData] = useState(null);
-  const [openId, setOpenId] = useState(null);
+  const [openId, setOpenId] = useState(initialId);
+
+  useEffect(() => {
+    if (data && initialId) document.getElementById(initialId)?.scrollIntoView();
+  }, [data, initialId]);
 
   useEffect(() => {
     fetch("/api/admin/questionnaires")
@@ -534,7 +545,7 @@ function QuestionnairesView({ showToast, onDeleted }) {
     <div className="max-w-[1100px] mx-auto px-6 py-8">
       <div className="mb-7">
         <h1 className="font-serif text-[1.9rem] text-ink">Brand Discovery</h1>
-        <p className="font-sans text-[0.88rem] text-slate mt-0.5">Text or email the link below. When they finish, you get three brand directions to review and share.</p>
+        <p className="font-sans text-[0.88rem] text-slate mt-0.5">Text or email the link below. When they finish, you get three brand directions to review and share. For someone with an account, open them in Client Accounts and send their own link.</p>
       </div>
 
       <InfoCard title="Private questionnaire link">
@@ -575,7 +586,7 @@ function QuestionnairesView({ showToast, onDeleted }) {
           {data?.submissions?.map((s) => {
             const open = openId === s.id;
             return (
-              <div key={s.id} className="bg-white rounded-2xl border border-border overflow-hidden">
+              <div key={s.id} id={s.id} className="bg-white rounded-2xl border border-border overflow-hidden scroll-mt-4">
                 <button
                   onClick={() => setOpenId(open ? null : s.id)}
                   className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left border-none bg-transparent cursor-pointer hover:bg-light-gray transition-colors"
@@ -585,6 +596,7 @@ function QuestionnairesView({ showToast, onDeleted }) {
                     <p className="font-sans text-[0.78rem] text-slate truncate">
                       {[s.answers?.brokerage, s.answers?.market, s.answers?.email].filter(Boolean).join(" · ")}
                     </p>
+                    {s.client && <p className="font-sans text-[0.78rem] font-semibold text-emerald-700 truncate">Client account: {s.client}</p>}
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <span className="font-sans text-[0.75rem] text-slate/60">{fmtDate(s.submittedAt)}</span>

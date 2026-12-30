@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { checkQuestionnaireKey } from "@/app/lib/adminAuth";
+import { serviceClient } from "@/app/lib/accounts";
+import { readDiscoveryKey } from "@/app/lib/adminAuth";
+import { knownAnswers } from "@/app/lib/clientDiscovery";
 import BrandDiscoveryForm from "../BrandDiscoveryForm";
 
 // Private, invite-only page: only reachable with the secret link from the admin
@@ -14,6 +16,13 @@ export const metadata = {
 
 export default async function BrandDiscoveryPage({ params }) {
   const { key } = await params;
-  if (!checkQuestionnaireKey(key)) notFound();
-  return <BrandDiscoveryForm inviteKey={key} />;
+  const invite = readDiscoveryKey(key);
+  if (!invite) notFound();
+  if (!invite.clientId) return <BrandDiscoveryForm inviteKey={key} />;
+
+  const sb = serviceClient();
+  const { data: { user }, error } = await sb.auth.admin.getUserById(invite.clientId);
+  if (error && error.status !== 404) throw error;
+  if (!user) notFound();
+  return <BrandDiscoveryForm inviteKey={key} clientId={user.id} known={await knownAnswers(sb, user)} />;
 }

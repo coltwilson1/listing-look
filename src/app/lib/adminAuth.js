@@ -32,6 +32,22 @@ export function checkQuestionnaireKey(key) {
   return Boolean(expected) && safeEqual(key ?? "", expected);
 }
 
+// A client's own Brand Discovery link holds their account id and a signature, so
+// their answers can be matched to their account and the link can't be guessed.
+function clientSignature(id) {
+  return createHmac("sha256", process.env.ADMIN_PASSWORD).update(`elevate-brand-discovery:${id}`).digest("hex").slice(0, 24);
+}
+export const clientDiscoveryPath = (id) => `/brand-discovery/${id}_${clientSignature(id)}`;
+
+// Reads either kind of link: null if it isn't valid, otherwise { clientId },
+// which is null for the general link.
+export function readDiscoveryKey(key) {
+  if (checkQuestionnaireKey(key)) return { clientId: null };
+  const [id, signature] = String(key ?? "").split("_");
+  if (!process.env.ADMIN_PASSWORD || !/^[0-9a-f-]{36}$/.test(id) || !signature) return null;
+  return safeEqual(signature, clientSignature(id)) ? { clientId: id } : null;
+}
+
 export function checkPassword(pw) {
   const expected = process.env.ADMIN_PASSWORD;
   return Boolean(expected) && safeEqual(pw ?? "", expected);

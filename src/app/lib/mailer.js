@@ -58,34 +58,57 @@ export async function sendPasswordEmail({ to, username, link, welcome = false })
   }
 }
 
-// Reminds a client to ask for the next month. Returns whether it was accepted for delivery.
-export async function sendLastCallEmail({ to, name, month, link }) {
-  const lines = [
-    `Hi${name ? ` ${name}` : ""},`,
-    `A friendly reminder: ${month.name} is coming up! Would you like to continue with another month of content? The last call for ${month.label} is ${month.lastCall}.`,
-    `To continue, use the button below to log in to your account. You can keep your plan or choose a different one, then pay with Venmo.`,
-    `There are no subscriptions and no contracts. It's month to month, so you only continue if you want to.`,
-  ];
+// A short message to a client with one button. Returns whether it was accepted for delivery.
+async function sendClientEmail({ to, subject, lines, action, link }) {
   const note = "Questions? Just reply to this email.";
   try {
     const { user, transporter } = mailAccount();
     await transporter.sendMail({
       from: `"Elevate Marketing Co." <${user}>`,
       to,
-      subject: `Would you like to continue for ${month.name}? Last call is ${month.lastCall}`,
-      text: `${lines.join("\n\n")}\n\nContinue for ${month.name}: ${link}\n\n${note}`,
+      subject,
+      text: `${lines.join("\n\n")}\n\n${action}: ${link}\n\n${note}`,
       html: `<div style="font-family:sans-serif;font-size:15px;color:#14243A;line-height:1.6">
 ${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("\n")}
-<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#14243A;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none">Continue for ${escapeHtml(month.name)}</a></p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#14243A;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none">${escapeHtml(action)}</a></p>
 <p style="color:#555E6D">${escapeHtml(note)}</p>
 </div>`,
     });
     return true;
   } catch (err) {
-    console.error("Last call email failed:", err);
+    console.error("Client email failed:", err);
     return false;
   }
 }
+
+const hello = (name) => `Hi${name ? ` ${name}` : ""},`;
+
+// Asks a client whether they'd like another month.
+export const sendLastCallEmail = ({ to, name, month, link }) => sendClientEmail({
+  to,
+  link,
+  subject: `Would you like to continue for ${month.name}? Last call is ${month.lastCall}`,
+  action: `Continue for ${month.name}`,
+  lines: [
+    hello(name),
+    `A friendly reminder: ${month.name} is coming up! Would you like to continue with another month of content? The last call for ${month.label} is ${month.lastCall}.`,
+    `To continue, use the button below to log in to your account. You can keep your plan or choose a different one, then pay with Venmo.`,
+    `There are no subscriptions and no contracts. It's month to month, so you only continue if you want to.`,
+  ],
+});
+
+export const sendDiscoveryEmail = ({ to, name, link }) => sendClientEmail({
+  to,
+  link,
+  subject: "Let's define your brand",
+  action: "Start Brand Discovery",
+  lines: [
+    hello(name),
+    "We'd love to learn more about your brand. This short questionnaire covers your style, colors, fonts and audience, so every graphic, caption and post looks and sounds like you.",
+    "It takes about 10 minutes, and your progress saves as you go on the same device. When you're done, we'll put together brand directions made for you.",
+    "This link is just for you, so please don't share it.",
+  ],
+});
 
 // Emails a set of [label, value] rows to the site inbox via Google Workspace SMTP.
 export async function sendFormEmail({ subject, heading, fields, replyName, replyEmail }) {
