@@ -1,4 +1,4 @@
-import { COLOR_CHOICES, COLOR_FAMILIES, FONTS, STYLES, styleById } from "./brandStyles";
+import { COLOR_CHOICES, COLOR_FAMILIES, COLOR_FEELS, FONTS, STYLES, styleById } from "./brandStyles";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
@@ -18,7 +18,16 @@ export function hexCodes(text) {
 // colors they picked, then colors they mentioned.
 export function wantedColors(answers) {
   const a = answers ?? {};
-  let text = String(a.colors ?? "").toLowerCase();
+  const all = [
+    ...hexCodes(a.colors).map((hex) => ({ name: hex, hex })),
+    ...COLOR_CHOICES.filter((c) => list(a.colorPicks).includes(c.name)),
+    ...mentionedColors(a.colors),
+  ];
+  return all.filter((c, i) => all.findIndex((x) => x.hex === c.hex) === i).slice(0, 5).map(({ name, hex }) => ({ name, hex }));
+}
+
+function mentionedColors(typed) {
+  let text = String(typed ?? "").toLowerCase();
   const mentioned = [];
   // Longest names first, so "burnt orange" isn't also read as "orange".
   const names = COLOR_CHOICES.flatMap((c) => c.words.map((w) => [w, c])).sort((x, y) => y[0].length - x[0].length);
@@ -29,12 +38,7 @@ export function wantedColors(answers) {
     mentioned.push([at, choice]);
     text = text.replace(found, (m) => " ".repeat(m.length));
   }
-  const all = [
-    ...hexCodes(a.colors).map((hex) => ({ name: hex, hex })),
-    ...COLOR_CHOICES.filter((c) => list(a.colorPicks).includes(c.name)),
-    ...mentioned.sort((x, y) => x[0] - y[0]).map(([, c]) => c),
-  ];
-  return all.filter((c, i) => all.findIndex((x) => x.hex === c.hex) === i).slice(0, 5).map(({ name, hex }) => ({ name, hex }));
+  return mentioned.sort((x, y) => x[0] - y[0]).map(([, c]) => c);
 }
 
 export const THEIR_COLORS = "Your Picks";
@@ -69,6 +73,7 @@ function scoreStyle(style, a) {
     both(a.mood, style.moods).length * 2 +
     both(a.voice, style.voices).length * 2 +
     both(a.photoStyle, style.photo).length +
+    both(a.colorFeel, style.feels).length * 2 +
     both(a.clients, style.clients).length
   );
 }
@@ -89,7 +94,8 @@ function reasons(style, palette, a) {
   if (said.length) parts.push(`you described your brand as ${join(said)}`);
   const asked = wantedColors(a).map((c) => (c.name.startsWith("#") ? c.name : c.name.toLowerCase()));
   if (asked.length) parts.push(`you asked for ${join(asked)}`);
-  else if (colors.length) parts.push(`you're drawn to ${join(colors)}`);
+  if (list(a.colorFeel).length) parts.push(`you wanted colors that feel ${join(list(a.colorFeel).map((w) => w.toLowerCase()))}`);
+  else if (!asked.length && colors.length) parts.push(`you're drawn to ${join(colors)}`);
   if (!parts.length) return "A different take, to give you something to compare.";
   const text = join(parts);
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
@@ -107,7 +113,63 @@ export function suggestDirections(answers) {
 
   // Colors they asked for go into all three, arranged differently in each.
   const wanted = wantedColors(a);
-  return directions.map((d, i) => ({ ...d, palette: paletteWith(d.palette, wanted, i) }));
+  return directions.map((d, i) => ({
+    ...d,
+    palette: list(a.colorFeel).length ? newPalette(a, styleById(d.styleId), i) : paletteWith(d.palette, wanted, i),
+  }));
+}
+
+function toHsl(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), gap = hi - lo, l = (hi + lo) / 2;
+  if (!gap) return [0, 0, l];
+  const h = hi === r ? ((g - b) / gap + 6) % 6 : hi === g ? (b - r) / gap + 2 : (r - g) / gap + 4;
+  return [h * 60, gap / (1 - Math.abs(2 * l - 1)), l];
+}
+function fromHsl(h, s, l) {
+  const part = (n) => {
+    const k = (n + h / 30 + 12) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+  };
+  return `#${part(0)}${part(8)}${part(4)}`.toUpperCase();
+}
+// Whether two colors read as the same color, ignoring how light they are.
+function alike(x, y) {
+  const [h1, s1, l1] = toHsl(x), [h2, s2, l2] = toHsl(y);
+  if (s1 < 0.12 || s2 < 0.12) return s1 < 0.12 && s2 < 0.12 && Math.abs(l1 - l2) < 0.25;
+  const apart = Math.abs(h1 - h2);
+  return Math.min(apart, 360 - apart) < 18;
+}
+
+// Creates a palette from how the client wants their colors to feel, or how the
+// style feels if they didn't say. Every `turn` gives a different one. Colors they
+// asked for are always in it, and colors they want to avoid are left out.
+export function newPalette(answers, style, turn = 0) {
+  const a = answers ?? {};
+  const chosen = COLOR_FEELS.filter((f) => list(a.colorFeel).includes(f.name));
+  const feels = chosen.length ? chosen : COLOR_FEELS.filter((f) => style.feels.includes(f.name));
+  const drawnTo = COLOR_FAMILIES.filter((f) => list(a.colorFamilies).includes(f.name)).flatMap((f) => f.colors);
+  const avoid = mentionedColors(a.avoid).map((c) => c.hex);
+  const clashes = (colors) => colors.filter((c) => avoid.some((x) => alike(c, x))).length;
+  const liked = (colors) => colors.filter((c) => drawnTo.some((x) => alike(c, x))).length;
+
+  // Take turns between the feels, then favor the colors they're drawn to.
+  const sets = feels[0].sets
+    .flatMap((_, i) => feels.map((feel) => ({ feel, colors: feel.sets[i] })))
+    .sort((x, y) => clashes(x.colors) - clashes(y.colors) || liked(y.colors) - liked(x.colors));
+  const usable = sets.filter((s) => clashes(s.colors) === clashes(sets[0].colors));
+  const { feel, colors } = usable[turn % usable.length];
+
+  // After each set has had a turn, shift its hues a little for something new.
+  const round = Math.floor(turn / usable.length);
+  const shift = round ? ((round * 7) % 25) - 12 : 0;
+  const [main, second, accent] = colors.map((hex) => {
+    const [h, s, l] = toHsl(hex);
+    return round ? fromHsl((h + shift + 360) % 360, s, l) : hex;
+  });
+  const [h, s] = toHsl(accent);
+  const palette = [main, second, accent, fromHsl(h, Math.min(s, 0.45), 0.88), fromHsl(h, Math.min(s, 0.35), 0.975)];
+  return paletteWith({ name: `${feel.name} Palette`, colors: palette }, wantedColors(a), turn);
 }
 
 function luminance(hex) {

@@ -7,6 +7,7 @@ import { LogoImage } from "@/app/components/Logo";
 import { answerRows } from "@/app/brand-discovery/questions";
 import PromoLibraryView from "./PromoLibraryView";
 import BrandBoardPanel from "./BrandBoardPanel";
+import DeleteQuestionnaire from "./DeleteQuestionnaire";
 import ClientAccountsView from "./ClientAccountsView";
 import { api, danger, light } from "./ui";
 
@@ -252,7 +253,7 @@ export default function AdminPage() {
               showToast={showToast}
             />
           ) : view === "questionnaires" ? (
-            <QuestionnairesView showToast={showToast} />
+            <QuestionnairesView showToast={showToast} onDeleted={loadNotifications} />
           ) : view === "promo" ? (
             <PromoLibraryView showToast={showToast} />
           ) : view === "clients" ? (
@@ -469,7 +470,7 @@ function NotificationBell({ notifications, unreadCount, onMarkRead, onClickOrder
 }
 
 // ── Brand Discovery Questionnaires ─────────────────────────────────────────────
-function QuestionnairesView({ showToast }) {
+function QuestionnairesView({ showToast, onDeleted }) {
   const [data, setData] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -479,6 +480,11 @@ function QuestionnairesView({ showToast }) {
       .then(setData)
       .catch(() => setData({ submissions: [], error: "Could not load submissions" }));
   }, []);
+
+  function removed(id) {
+    setData((d) => ({ ...d, submissions: d.submissions.filter((s) => s.id !== id) }));
+    onDeleted();
+  }
 
   async function copyLink() {
     try {
@@ -559,6 +565,7 @@ function QuestionnairesView({ showToast }) {
                       <summary className="font-sans text-[0.95rem] font-semibold text-ink cursor-pointer mb-4">All their answers</summary>
                       <InfoGrid items={answerRows(s.answers)} />
                     </details>
+                    <DeleteQuestionnaire submission={s} onDeleted={removed} showToast={showToast} />
                   </div>
                 )}
               </div>

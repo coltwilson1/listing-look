@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BrandDirection from "@/app/components/BrandDirection";
 import { brandBrief } from "@/app/lib/brandBrief";
-import { directionFrom, paletteWith, suggestDirections, THEIR_COLORS, wantedColors } from "@/app/lib/brandDirections";
+import { directionFrom, newPalette, paletteWith, suggestDirections, THEIR_COLORS, wantedColors } from "@/app/lib/brandDirections";
 import { FONTS, fontsUrl, styleById, STYLES } from "@/app/lib/brandStyles";
 import { api, dark, light } from "./ui";
 
@@ -61,6 +61,7 @@ export default function BrandBoardPanel({ submission, showToast }) {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const turn = useRef(3); // the suggestions use palettes 0 to 2
   const path = `questionnaires/${id}/board`;
 
   useEffect(() => {
@@ -131,6 +132,15 @@ export default function BrandBoardPanel({ submission, showToast }) {
 
   const change = (i, next) => setDraft({ ...draft, directions: draft.directions.map((d, j) => (j === i ? next : d)) });
 
+  // A palette that differs from the one showing.
+  function freshColors(i, d) {
+    let palette = d.palette;
+    for (let tries = 0; tries < 20 && palette.colors.join() === d.palette.colors.join(); tries++) {
+      palette = newPalette(answers, styleById(d.styleId), turn.current++);
+    }
+    change(i, { ...d, palette });
+  }
+
   function startOver() {
     setDraft({ ...draft, directions: suggestDirections(answers) });
     setEditing(null);
@@ -176,7 +186,11 @@ export default function BrandBoardPanel({ submission, showToast }) {
             </button>
             {open === i && (
               <div className="px-4 pb-5 pt-2">
-                <button type="button" onClick={() => setEditing(editing === i ? null : i)} className={`${light} mb-4`}>{editing === i ? "Done Editing" : "Edit This Direction"}</button>
+                <div className="flex flex-wrap gap-2 mb-1.5">
+                  <button type="button" onClick={() => setEditing(editing === i ? null : i)} className={light}>{editing === i ? "Done Editing" : "Edit This Direction"}</button>
+                  {wanted.length < 5 && <button type="button" onClick={() => freshColors(i, d)} className={light}>Generate New Colors</button>}
+                </div>
+                <p className="font-sans text-[0.78rem] text-slate mb-4">{wanted.length === 5 ? "They chose all five colors, so there are none left to generate." : wanted.length ? "New colors are added around the ones they asked for." : "New colors come from the feel they described."}</p>
                 {editing === i && <DirectionEditor direction={d} taken={draft.directions.map((x) => x.styleId)} wanted={wanted} onChange={(next) => change(i, next)} />}
                 <BrandDirection direction={d} clientName={answers?.name} />
               </div>

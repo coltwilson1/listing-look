@@ -18,14 +18,14 @@ export function brandBrief({ answers }, choice) {
 
 Please give me:
 1. A short brand summary: who they are, who they serve and how the brand should feel.
-2. A palette of 5 colors with HEX codes and what each one is for (main, second, accent, soft, background).
+2. ${wanted.length >= 5 ? "A palette built from the colors they asked for" : "Three palette options to choose from, 5 colors each"}, with HEX codes and what each color is for (main, second, accent, soft, background).
 3. A heading font and a body font, both available in Canva, and why they fit.
 4. The style of photos, graphics and layouts to use, and what to avoid.
 5. Their voice, with 3 sample captions.
 6. Logo ideas, only if their answers say they need one.
 7. 5 social media post ideas in this style.
 
-Use the colors they asked for. Don't use anything they said to avoid. Don't make up facts, awards, reviews or numbers. If something important is missing, ask me.`,
+${wanted.length ? "Include the colors they asked for in every palette." : "They haven't asked for exact colors, so create palettes from the feel and styles they describe."} Don't use anything they said to avoid. Don't make up facts, awards, reviews or numbers. If something important is missing, ask me.`,
     wanted.length ? `## Colors they asked for\n${wanted.map((c) => (c.name === c.hex ? `- ${c.hex}` : `- ${c.name}: ${c.hex}`)).join("\n")}` : "",
     choice ? `## Brand direction they chose\n- ${choice.name}${choice.comment ? `\n- Their comment: ${choice.comment}` : ""}` : "",
     ...sections,

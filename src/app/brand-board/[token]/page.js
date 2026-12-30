@@ -16,7 +16,8 @@ export default async function BrandBoardPage({ params }) {
   const { token } = await params;
   const id = boardIdFrom(token);
   if (!id) notFound();
-  const [{ board, choice }, answers] = await Promise.all([readBoard(id), readAnswers(id)]);
+  const { board, choice } = await readBoard(id);
   if (!board?.shared) notFound();
+  const answers = await readAnswers(id);
   return <BrandBoard token={token} name={answers.name || ""} board={board} choice={choice} />;
 }

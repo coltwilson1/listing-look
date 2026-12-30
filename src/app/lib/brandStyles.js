@@ -3,7 +3,7 @@
 // soft, background. Every font is a free Google font.
 export const STYLES = [
   {
-    id: "quiet-luxury", name: "Quiet Luxury",
+    id: "quiet-luxury", name: "Quiet Luxury", feels: ["Elegant", "Moody"],
     about: "Refined and understated, like a beautifully staged home. Lots of space, fine lines and nothing that shouts.",
     palettes: [
       { name: "Midnight & Brass", colors: ["#14243A", "#4A5568", "#B8965A", "#E6DCCB", "#FAF7F1"], families: ["Navy & neutrals"] },
@@ -19,7 +19,7 @@ export const STYLES = [
     headline: "Homes worth coming home to.",
   },
   {
-    id: "modern-minimal", name: "Modern Minimal",
+    id: "modern-minimal", name: "Modern Minimal", feels: ["Calm", "Bold"],
     about: "Clean, current and confident. Simple shapes and plenty of white space let your listings do the talking.",
     palettes: [
       { name: "Ink & Paper", colors: ["#111111", "#5C5C5C", "#A3A3A3", "#EDEDED", "#FFFFFF"], families: ["Black & white"] },
@@ -35,7 +35,7 @@ export const STYLES = [
     headline: "Simple. Smart. Sold.",
   },
   {
-    id: "warm-welcoming", name: "Warm & Welcoming",
+    id: "warm-welcoming", name: "Warm & Welcoming", feels: ["Cozy", "Romantic"],
     about: "Feels like an open front door. Soft colors and friendly type tell people you'll take good care of them.",
     palettes: [
       { name: "Terracotta Porch", colors: ["#5A3A2E", "#9C6B53", "#D08C60", "#F0DDCB", "#FDF8F2"], families: ["Warm earth tones"] },
@@ -51,7 +51,7 @@ export const STYLES = [
     headline: "Let's find the one that feels like home.",
   },
   {
-    id: "bold-confident", name: "Bold & Confident",
+    id: "bold-confident", name: "Bold & Confident", feels: ["Bold", "Moody"],
     about: "Impossible to scroll past. Strong type and high contrast for an agent who gets results.",
     palettes: [
       { name: "Red Letter", colors: ["#141414", "#4B4B4B", "#D62828", "#E5E5E5", "#FFFFFF"], families: ["Black & white", "Bright & colorful"] },
@@ -67,7 +67,7 @@ export const STYLES = [
     headline: "Your home. Sold right.",
   },
   {
-    id: "fresh-airy", name: "Fresh & Airy",
+    id: "fresh-airy", name: "Fresh & Airy", feels: ["Fresh", "Coastal", "Calm"],
     about: "Light, open and easy, like windows open on the first day of spring.",
     palettes: [
       { name: "Lakeside", colors: ["#23475A", "#5F8FA3", "#8FBFC4", "#DDECEE", "#FAFDFD"], families: ["Blues"] },
@@ -83,7 +83,7 @@ export const STYLES = [
     headline: "Room to breathe.",
   },
   {
-    id: "timeless-classic", name: "Timeless Classic",
+    id: "timeless-classic", name: "Timeless Classic", feels: ["Elegant", "Calm"],
     about: "Traditional in the best way. Looks established and trustworthy today, and will still look right in ten years.",
     palettes: [
       { name: "Heritage Navy", colors: ["#1B2A49", "#5B6B87", "#9B2D30", "#E4E1D8", "#FBFAF6"], families: ["Navy & neutrals"] },
@@ -99,7 +99,7 @@ export const STYLES = [
     headline: "Trusted advice, every step home.",
   },
   {
-    id: "natural-grounded", name: "Natural & Grounded",
+    id: "natural-grounded", name: "Natural & Grounded", feels: ["Earthy", "Cozy"],
     about: "Earthy and honest, inspired by wood, stone and open land.",
     palettes: [
       { name: "Forest Floor", colors: ["#2F3B2C", "#6B7355", "#A9764A", "#E3DDCB", "#FAF8F1"], families: ["Greens", "Warm earth tones"] },
@@ -115,7 +115,7 @@ export const STYLES = [
     headline: "Put down roots here.",
   },
   {
-    id: "bright-playful", name: "Bright & Playful",
+    id: "bright-playful", name: "Bright & Playful", feels: ["Cheerful", "Fresh"],
     about: "Cheerful and full of personality. For an agent people follow because they're fun to follow.",
     palettes: [
       { name: "Citrus Pop", colors: ["#1F3A5F", "#3E7CB1", "#FF8C42", "#FFE8C7", "#FFFDF8"], families: ["Bright & colorful", "Blues"] },
@@ -131,7 +131,7 @@ export const STYLES = [
     headline: "House hunting, but make it fun!",
   },
   {
-    id: "mid-century", name: "Mid-Century Modern",
+    id: "mid-century", name: "Mid-Century Modern", feels: ["Retro", "Cheerful"],
     about: "Retro color and clean geometry, inspired by 1950s and 60s design. Cheerful, stylish and instantly recognizable.",
     palettes: [
       { name: "Palm Springs", colors: ["#1F4E54", "#D96B2B", "#E3A72F", "#F3C6BC", "#FBF4E4"], families: ["Retro & mid-century", "Bright & colorful"] },
@@ -196,6 +196,22 @@ export const COLOR_CHOICES = [
   { name: "Gray", hex: "#8C9096", words: ["gray", "grey", "silver"] },
   { name: "Charcoal", hex: "#33373D", words: ["charcoal"] },
   { name: "Black", hex: "#111111", words: ["black"] },
+];
+
+// How a client wants their colors to feel. Each starting set is main, second and
+// accent; brandDirections.js varies them to create new palettes.
+export const COLOR_FEELS = [
+  { name: "Calm", sets: [["#2F4858", "#6E8E9E", "#A9BFB0"], ["#3B4F4A", "#7E9A8F", "#C9B79C"], ["#3E4A66", "#8391B0", "#C8B6C9"], ["#44515C", "#8FA3A8", "#D6BFA6"]] },
+  { name: "Cozy", sets: [["#5A3527", "#A06A48", "#D9A05B"], ["#4B3A32", "#8C6A56", "#C77D5B"], ["#5E2F2F", "#9C5E4B", "#E0AE72"], ["#4A4030", "#8A7A55", "#CF8A4A"]] },
+  { name: "Fresh", sets: [["#1F5548", "#4E9A80", "#F2B661"], ["#24506B", "#4F9BB5", "#A8D08D"], ["#2E5E3E", "#74A868", "#F4D35E"], ["#1D5C63", "#5AA9A0", "#F49D7E"]] },
+  { name: "Elegant", sets: [["#1B2436", "#5B6478", "#BFA06A"], ["#2A1F2D", "#6F5A6E", "#C9A58C"], ["#18302B", "#557067", "#C2A873"], ["#231F20", "#6E6661", "#B89B72"]] },
+  { name: "Cheerful", sets: [["#1F4B73", "#3D9BC9", "#FFB238"], ["#6B2256", "#D1497F", "#FFC247"], ["#14605C", "#2FA88F", "#FF8364"], ["#5B2A86", "#8F5FC4", "#FFB33F"]] },
+  { name: "Bold", sets: [["#101418", "#3D4854", "#E63B2E"], ["#0E1F44", "#2A56C6", "#FFC21A"], ["#26103F", "#7A2BBF", "#FF5C4D"], ["#0D2B26", "#0F7F67", "#F6A21E"]] },
+  { name: "Earthy", sets: [["#38402B", "#7A7F54", "#B9754A"], ["#4A2E20", "#8B6242", "#8E9A69"], ["#3F3A33", "#86796A", "#C08552"], ["#2F4136", "#6C8268", "#CDA15E"]] },
+  { name: "Romantic", sets: [["#5C3341", "#A86A7B", "#E3A9A0"], ["#4A3350", "#8F6C96", "#DDAFB7"], ["#6B2F3A", "#B8676B", "#E8BFA0"], ["#4F3B46", "#9C7A86", "#CFA08A"]] },
+  { name: "Retro", sets: [["#1F4E54", "#D96B2B", "#E3A72F"], ["#4A2F22", "#2F7F7B", "#DDA032"], ["#5B2C3F", "#D4693F", "#7FB0A3"], ["#2B3F5C", "#C8553D", "#EDB84A"]] },
+  { name: "Coastal", sets: [["#17384F", "#4A86A3", "#DDB98A"], ["#1D4A52", "#5FA3A3", "#EFC7A4"], ["#22405F", "#7BA7C4", "#F0A58F"], ["#2A4B4F", "#86ADA5", "#D9A66C"]] },
+  { name: "Moody", sets: [["#16181D", "#424856", "#8A5A44"], ["#20152A", "#51405E", "#A8743F"], ["#12221F", "#3B5550", "#9C6B5A"], ["#2A1214", "#63363A", "#B08D57"]] },
 ];
 
 // One lettering choice per style.

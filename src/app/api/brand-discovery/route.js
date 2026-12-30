@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkQuestionnaireKey } from "@/app/lib/adminAuth";
 import { sendFormEmail } from "@/app/lib/mailer";
 import { saveSubmission, serviceClient } from "@/app/lib/questionnaireStore";
-import { ALL_FIELDS, answerRows } from "@/app/brand-discovery/questions";
+import { ALL_FIELDS, answerRows, applies } from "@/app/brand-discovery/questions";
 
 const MAX_BODY = 50_000;
 
@@ -12,7 +12,8 @@ export async function POST(req) {
 
   let body;
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: "Invalid submission." }, { status: 400 }); }
-  const { key, answers = {}, company } = body;
+  const { key, company } = body ?? {};
+  const answers = body?.answers ?? {};
 
   if (!checkQuestionnaireKey(key)) return NextResponse.json({ error: "This link is no longer valid." }, { status: 404 });
   // Honeypot: real visitors never see or fill the "company" field.
@@ -21,11 +22,12 @@ export async function POST(req) {
   // Keep only known questions, trimmed to sane lengths.
   const clean = {};
   for (const f of ALL_FIELDS) {
+    if (!applies(f, answers)) continue;
     const v = answers[f.name];
     if (Array.isArray(v)) clean[f.name] = v.filter((x) => f.options?.includes(x));
     else if (v != null) clean[f.name] = String(v).slice(0, 4000).trim();
   }
-  const missing = ALL_FIELDS.filter((f) => f.required && !(Array.isArray(clean[f.name]) ? clean[f.name].length : clean[f.name]));
+  const missing = ALL_FIELDS.filter((f) => f.required && !f.formOnly && !(Array.isArray(clean[f.name]) ? clean[f.name].length : clean[f.name]));
   if (missing.length) {
     return NextResponse.json({ error: `Please complete: ${missing.map((f) => f.label).join(", ")}` }, { status: 400 });
   }

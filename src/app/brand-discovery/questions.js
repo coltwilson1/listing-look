@@ -1,7 +1,13 @@
 // Brand Discovery Questionnaire — shared by the form page, the submit API and the admin view.
 // Field types: text | email | tel | url | textarea | chips (multi-select) | choice (single-select cards)
-// Visual types: looks, swatches and colors (multi-select cards) | typefaces (single-select cards)
-import { COLOR_CHOICES, COLOR_FAMILIES, FONT_FEELS, STYLES } from "@/app/lib/brandStyles";
+// Visual types: looks, swatches, feels and colors (multi-select cards) | typefaces (single-select cards)
+import { COLOR_CHOICES, COLOR_FAMILIES, COLOR_FEELS, FONT_FEELS, STYLES } from "@/app/lib/brandStyles";
+
+// `showIf(answers)` hides a question that doesn't apply. `formOnly` marks a required
+// question the server lets through, for people who opened the form before it was added.
+export const HAS_COLORS = "Yes, I know my colors";
+export const SOME_COLORS = "I have a few, help me with the rest";
+export const NO_COLORS = "No, create some for me";
 
 export const STEPS = [
   {
@@ -69,25 +75,47 @@ export const STEPS = [
         full: true,
       },
       {
+        name: "colorPlan",
+        label: "Do you already have brand colors in mind?",
+        type: "choice",
+        required: true,
+        formOnly: true,
+        options: [HAS_COLORS, SOME_COLORS, NO_COLORS],
+        full: true,
+      },
+      {
+        name: "colorFeel",
+        label: "How should your colors feel?",
+        hint: "Choose one or two, and we'll create palettes for you.",
+        type: "feels",
+        max: 2,
+        required: true,
+        formOnly: true,
+        showIf: (a) => [SOME_COLORS, NO_COLORS].includes(a.colorPlan),
+        options: COLOR_FEELS.map((f) => f.name),
+        full: true,
+      },
+      {
         name: "colorFamilies",
         label: "Which colors are you drawn to?",
-        hint: "Choose up to three.",
+        hint: "Choose up to three, or skip this.",
         type: "swatches",
         max: 3,
-        required: true,
+        showIf: (a) => a.colorPlan !== HAS_COLORS,
         options: COLOR_FAMILIES.map((f) => f.name),
         full: true,
       },
       {
         name: "colorPicks",
-        label: "Any exact colors you want in your palette?",
-        hint: "Choose up to five, or skip this and we'll suggest some.",
+        label: "Which colors do you definitely want?",
+        hint: "Choose up to five. We'll build your palette around them.",
+        showIf: (a) => a.colorPlan !== NO_COLORS,
         type: "colors",
         max: 5,
         options: COLOR_CHOICES.map((c) => c.name),
         full: true,
       },
-      { name: "colors", label: "Tell us more about your colors", type: "text", placeholder: "Mid-century yellows and teal, or HEX codes if you have them", full: true },
+      { name: "colors", label: "Tell us more about your colors", type: "text", placeholder: "Mid-century yellows and teal, or HEX codes if you have them", showIf: (a) => a.colorPlan !== NO_COLORS, full: true },
       { name: "mood", label: "Overall, should it feel light or dark?", type: "choice", options: ["Light and bright", "Dark and dramatic", "A mix of both"], full: true },
       { name: "fontFeel", label: "Which lettering do you like best?", type: "typefaces", options: FONT_FEELS.map((f) => f.name), full: true },
       {
@@ -170,6 +198,7 @@ export const STEPS = [
 ];
 
 export const ALL_FIELDS = STEPS.flatMap((s) => s.fields);
+export const applies = (field, answers) => !field.showIf || field.showIf(answers ?? {});
 
 // [label, value] rows in question order, for email and admin display.
 export function answerRows(answers) {

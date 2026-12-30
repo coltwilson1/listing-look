@@ -41,6 +41,20 @@ export async function readAnswers(id) {
   return JSON.parse(await file.text()).answers ?? {};
 }
 
+// Removes a questionnaire and its brand board for good. The board goes first, so its
+// client link stops working even if a later step fails. Returns false if it's gone.
+export async function deleteQuestionnaire(id) {
+  const sb = serviceClient();
+  const saved = must(await sb.storage.from(BUCKET).list("", { limit: 100, search: id }));
+  if (!saved.some((f) => f.name === `${id}.json`)) return false;
+  const files = must(await sb.storage.from(BUCKET).list(`boards/${id}`, { limit: 1000 }));
+  if (files.length) must(await sb.storage.from(BUCKET).remove(files.map((f) => `boards/${id}/${f.name}`)));
+  must(await sb.storage.from(BUCKET).remove([`${id}.json`]));
+  const { error } = await sb.from("admin_notifications").delete().eq("order_id", id);
+  if (error) console.error("Deleting the questionnaire's notices failed:", error);
+  return true;
+}
+
 // The client's private link holds the board's id and a signature, so it can't be
 // guessed. Like the questionnaire link, a new admin password retires it.
 function sign(id) {

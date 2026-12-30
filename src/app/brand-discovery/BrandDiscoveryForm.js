@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { LogoImage } from "@/app/components/Logo";
 import Icon from "@/app/components/Icons";
 import SamplePost from "@/app/components/SamplePost";
-import { COLOR_CHOICES, COLOR_FAMILIES, FONT_FEELS, fontsUrl, lettering, STYLES } from "@/app/lib/brandStyles";
+import { COLOR_CHOICES, COLOR_FAMILIES, COLOR_FEELS, FONT_FEELS, fontsUrl, lettering, STYLES } from "@/app/lib/brandStyles";
 import { directionFrom } from "@/app/lib/brandDirections";
-import { STEPS } from "./questions";
+import { applies, STEPS } from "./questions";
 import "@/app/components/scroll-home.css";
 
 const DRAFT_KEY = "ev_brand_discovery_draft";
@@ -30,10 +30,11 @@ const LOOKS = STYLES.map((s) => directionFrom(s));
 const FONTS_URL = fontsUrl([...STYLES.flatMap((s) => [s.fonts.heading, s.fonts.body]), ...FONT_FEELS.map((f) => f.font)]);
 // Shown on their light background, so the choices differ at a glance.
 const LIGHT_FIRST = ["modern-minimal", "warm-welcoming", "fresh-airy", "timeless-classic"];
-const VISUAL = ["looks", "swatches", "colors", "typefaces"];
+const VISUAL = ["looks", "swatches", "feels", "colors", "typefaces"];
 const GRID = {
   looks: "grid-cols-2 md:grid-cols-3",
   swatches: "grid-cols-2 md:grid-cols-5",
+  feels: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4",
   colors: "grid-cols-3 sm:grid-cols-5 md:grid-cols-6",
   typefaces: "grid-cols-2 md:grid-cols-3",
 };
@@ -48,9 +49,10 @@ function OptionPicture({ type, option }) {
     return <span className="flex items-center justify-center text-center h-24" style={lettering(FONT_FEELS.find((f) => f.name === option).font, "clamp(1.45rem, 3.4vw, 1.9rem)")}>Welcome home</span>;
   }
   if (type === "colors") return <span className="block h-12 rounded-lg border border-ink/10" style={{ background: COLOR_CHOICES.find((c) => c.name === option).hex }} />;
+  const colors = type === "feels" ? COLOR_FEELS.find((f) => f.name === option).sets[0] : COLOR_FAMILIES.find((f) => f.name === option).colors;
   return (
     <span className="flex h-14 rounded-lg overflow-hidden border border-ink/10">
-      {COLOR_FAMILIES.find((f) => f.name === option).colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
+      {colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
     </span>
   );
 }
@@ -199,6 +201,8 @@ export default function BrandDiscoveryForm({ inviteKey }) {
   }, [answers, step, submitted]);
 
   const current = STEPS[step];
+  // The color questions wait until they say whether they have colors in mind.
+  const fields = current.fields.filter((f) => applies(f, answers) && (!f.showIf || answers.colorPlan));
   const isLast = step === STEPS.length - 1;
   const set = (name) => (v) => setAnswers((a) => ({ ...a, [name]: v }));
 
@@ -210,7 +214,7 @@ export default function BrandDiscoveryForm({ inviteKey }) {
 
   async function handleNext(e) {
     e.preventDefault();
-    const missing = current.fields.filter((f) => f.required && !isFilled(answers[f.name]));
+    const missing = fields.filter((f) => f.required && !isFilled(answers[f.name]));
     if (missing.length) {
       setError(`Please complete: ${missing.map((f) => f.label).join(", ")}`);
       return;
@@ -309,7 +313,7 @@ export default function BrandDiscoveryForm({ inviteKey }) {
                   <p className="text-slate text-[0.95rem] leading-[1.7] mt-2 mb-9">{current.intro}</p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-8">
-                    {current.fields.map((f) => (
+                    {fields.map((f) => (
                       <div key={f.name} className={f.full || f.type === "chips" || f.type === "textarea" ? "sm:col-span-2" : ""}>
                         <Field field={f} value={answers[f.name]} onChange={set(f.name)} />
                       </div>
