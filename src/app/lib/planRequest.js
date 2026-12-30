@@ -43,6 +43,8 @@ export async function requestMonth(sb, user, body, { isNew = false } = {}) {
       }
       value = readAnswer(body, promo).value;
     }
+    // A new client's first order opens Brand Discovery once it's confirmed.
+    if (isNew || before?.first) value = { ...value, first: true };
     saved = await saveAnswer(sb, user, month.key, value);
   } catch (err) {
     if (claimed) await releaseCode(sb, claimed.id, user.id, month.key).catch(() => {});

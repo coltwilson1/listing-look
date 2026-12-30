@@ -1,4 +1,5 @@
 import { serviceClient } from "@/app/lib/accounts";
+import { questionnaireKey } from "@/app/lib/adminAuth";
 import { planSummary } from "@/app/lib/clientPlan";
 import { requestMonth } from "@/app/lib/planRequest";
 
@@ -13,9 +14,15 @@ async function signedIn(req) {
   return { sb, user };
 }
 
+// New clients get their Brand Discovery link once their first order is confirmed.
+function forClient(plan) {
+  const ready = [plan.answer, ...plan.earlier].some((a) => a?.first && a.confirmed);
+  return Response.json(ready ? { ...plan, discovery: `/brand-discovery/${questionnaireKey()}` } : plan);
+}
+
 export async function GET(req) {
   const { user } = await signedIn(req);
-  return user ? Response.json(planSummary(user)) : fail("Please log in again.", 401);
+  return user ? forClient(planSummary(user)) : fail("Please log in again.", 401);
 }
 
 export async function POST(req) {
@@ -23,5 +30,5 @@ export async function POST(req) {
   if (!user) return fail("Please log in again.", 401);
   const body = await req.json().catch(() => ({}));
   const { error, status, plan } = await requestMonth(sb, user, body);
-  return error ? fail(error, status) : Response.json(plan);
+  return error ? fail(error, status) : forClient(plan);
 }

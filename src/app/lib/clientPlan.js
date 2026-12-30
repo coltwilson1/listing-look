@@ -3,7 +3,8 @@ import { discounted, PLANS } from "./plans";
 // Clients are month to month, so each month they say whether they want
 // another. Answers live in the account's app_metadata, which clients can't
 // change themselves: { "2027-01": { answer, plan, price, fullPrice, promo, note, at, confirmed } }
-// promo is { id, code, percent } when a promo code was used
+// promo is { id, code, percent } when a promo code was used, and first is true
+// for the order a new client signed up with
 export const SAME_PLAN = "Same plan as now";
 const LAST_DAY = 7; // a month can still be answered during its first week
 const MONTHS_KEPT = 3;

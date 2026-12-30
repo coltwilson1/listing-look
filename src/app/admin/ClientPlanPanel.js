@@ -37,6 +37,7 @@ export default function ClientPlanPanel({ client, showToast, onChange }) {
       <p><span className="font-semibold">{month.label}:</span> {answer ? describe(answer) : "No answer yet"}</p>
       {answer?.note && <p className="text-[0.84rem] text-slate mt-1 whitespace-pre-wrap break-words">Note: {answer.note}</p>}
       {earlier.map((a) => <p key={a.key} className="text-[0.82rem] text-slate mt-1">{a.label}: {describe(a)}</p>)}
+      {waiting.some((a) => a.first) && <p className="text-[0.82rem] text-slate mt-2">New client. Confirming also opens Brand Discovery in their portal, under My Plan.</p>}
       {waiting.map((a) => (
         <button key={a.key} disabled={busy} onClick={() => confirm(a)} className={`${dark} mt-3 mr-2`}>{busy ? "Confirming…" : `Confirm ${a.label}`}</button>
       ))}

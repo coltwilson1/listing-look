@@ -120,8 +120,8 @@ function Nav() {
           <a href="/portal" className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white/75 no-underline hover:text-white transition-colors">
             Log In
           </a>
-          <a href="#plans" className="bg-champagne text-ink text-[0.68rem] font-semibold uppercase tracking-[0.16em] px-4 py-2 rounded-full no-underline hover:bg-white transition-colors">
-            Get Started
+          <a href="#start" className="bg-champagne text-ink text-[0.68rem] font-semibold uppercase tracking-[0.16em] px-4 py-2 rounded-full no-underline hover:bg-white transition-colors">
+            Free <span className="sm:hidden">Call</span><span className="hidden sm:inline">Consultation</span>
           </a>
         </div>
       </div>
@@ -156,9 +156,9 @@ function Hero() {
             Custom branded graphics, captions, and consistent posting — every week, without you lifting a finger.
           </p>
           <div className="ev-rise flex gap-4 justify-center flex-wrap mt-10" style={{ animationDelay: "400ms" }}>
-            <a href="#plans" className={btnDark}>See Plans</a>
-            <a href="#work" className="inline-block text-ink font-semibold px-8 py-4 rounded-full text-[0.8rem] uppercase tracking-[0.16em] no-underline border border-ink/20 hover:border-ink transition-colors duration-300">
-              See the Work
+            <a href="#start" className={btnDark}>Book a Free Consultation</a>
+            <a href="#plans" className="inline-block text-ink font-semibold px-8 py-4 rounded-full text-[0.8rem] uppercase tracking-[0.16em] no-underline border border-ink/20 hover:border-ink transition-colors duration-300">
+              See Plans
             </a>
           </div>
         </div>
@@ -304,15 +304,16 @@ function Statement() {
 // ── Process (horizontal) ──────────────────────────────────────────────────────
 
 const STEPS = [
+  { icon: "handshake", title: "A free consultation", body: "A relaxed 15‑minute call about your goals and what would help most. No pressure, no cost." },
   { icon: "clipboard", title: "Choose your plan", body: "Pick the pace that fits. Month‑to‑month, no contracts, cancel anytime." },
-  { icon: "handshake", title: "One discovery call", body: "We learn your style, audience, and goals so every post sounds like you from day one." },
+  { icon: "pen", title: "Your brand discovery", body: "A short questionnaire about your style, colors, and audience, so every post sounds and looks like you." },
   { icon: "phone", title: "We post every week", body: "We design, write, and publish straight to your Facebook and Instagram." },
 ];
 
 function Process() {
   const ref = useScene();
   return (
-    <section id="process" ref={ref} className="relative h-[320vh] bg-light-gray">
+    <section id="process" ref={ref} className="relative h-[400vh] bg-light-gray">
       <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center">
         <div className="ev-track flex items-stretch gap-6 md:gap-10 w-max px-6 md:px-[8vw]">
           <div className="w-[78vw] md:w-[40vw] flex flex-col justify-center pr-6">
@@ -384,6 +385,10 @@ function Plans() {
           </h2>
           <p className="text-slate text-[1.05rem] leading-[1.7] max-w-[520px] mx-auto mt-6">
             Month‑to‑month. No contracts. Everything custom to your brand — never recycled templates.
+          </p>
+          <p className="text-slate text-[1.05rem] mt-4">
+            Not sure which one fits?{" "}
+            <a href="#start" className="text-ink font-semibold underline underline-offset-4 decoration-brass hover:text-brass transition-colors">Book a free consultation</a>.
           </p>
         </Reveal>
 
@@ -510,7 +515,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "What do I need to provide to get started?",
-    a: "Just your logo, a headshot, your brand colors, and your brokerage name. After you sign up, we schedule a one-time discovery consultation call to understand your style, audience, and posting preferences — then we take it from there.",
+    a: "Just your logo, a headshot, your brand colors, and your brokerage name. It starts with a free consultation to talk through your goals and find the right plan. Once you've signed up, you'll fill out a short brand discovery questionnaire about your style, audience, and colors — then we take it from there.",
   },
   {
     q: "Do the graphics include my brokerage name and compliance disclosures?",
@@ -557,12 +562,13 @@ function Start() {
     <section id="start" className="bg-ink py-32 px-6">
       <div className="max-w-[1100px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         <Reveal>
-          <div className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-champagne mb-5">Questions first?</div>
+          <div className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-champagne mb-5">Free consultation</div>
           <h2 className="font-serif text-white text-[clamp(3rem,7vw,6rem)] leading-[0.96]">
             Ready to <em className="italic text-champagne">elevate?</em>
           </h2>
           <p className="text-white/60 text-[1.05rem] leading-[1.75] mt-7 max-w-[440px]">
-            <a href="#plans" className="text-white underline underline-offset-4 decoration-champagne hover:text-champagne transition-colors">Choose a plan</a> to start now, or send us a note and we&apos;ll reach out personally to answer your questions.
+            Tell us a little about you and when you&apos;re free. We&apos;ll set up a 15‑minute call to talk through your goals and find the right plan. Already know what you want?{" "}
+            <a href="#plans" className="text-white underline underline-offset-4 decoration-champagne hover:text-champagne transition-colors">Choose a plan</a> and start now.
           </p>
         </Reveal>
         <Reveal delay={150}>

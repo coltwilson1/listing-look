@@ -7,8 +7,10 @@ export default function CustomOrderForm() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
     brokerage: "",
     plan: "",
+    times: "",
     notes: "",
   });
   const [submitted, setSubmitted] = useState(false);
@@ -58,9 +60,9 @@ export default function CustomOrderForm() {
     return (
       <div className="text-center py-10">
         <div className="w-14 h-14 mx-auto mb-5 rounded-full border border-champagne/50 flex items-center justify-center text-champagne text-xl">✓</div>
-        <h3 className="font-serif text-2xl text-white mb-2">Message sent!</h3>
+        <h3 className="font-serif text-2xl text-white mb-2">Request sent!</h3>
         <p className="font-sans text-white/60 text-[0.9rem] leading-relaxed">
-          Thanks for reaching out. We&apos;ll reply personally within 24 hours.
+          Thanks for reaching out. We&apos;ll reply personally within 24 hours to set a time for your free consultation.
         </p>
       </div>
     );
@@ -95,6 +97,21 @@ export default function CustomOrderForm() {
       </div>
 
       <div>
+        <label htmlFor="consult-phone" className={labelClass}>Phone Number</label>
+        <input
+          id="consult-phone"
+          type="tel"
+          name="phone"
+          required
+          autoComplete="tel"
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="(423) 555-0100"
+          className={inputClass}
+        />
+      </div>
+
+      <div>
         <label className={labelClass}>Business or Brokerage</label>
         <input
           type="text"
@@ -121,8 +138,23 @@ export default function CustomOrderForm() {
           {PLANS.map((p) => <option key={p.name} style={{ background: "#14243A" }}>{`${p.name} — $${p.price}/month`}</option>)}
           <option style={{ background: "#14243A" }}>Logo &amp; Branding — $150 one-time</option>
           <option style={{ background: "#14243A" }}>Other services — websites &amp; more</option>
-          <option style={{ background: "#14243A" }}>Not sure yet — just exploring</option>
+          <option style={{ background: "#14243A" }}>Not sure yet — help me choose</option>
         </select>
+      </div>
+
+      <div>
+        <label htmlFor="consult-times" className={labelClass}>Best Days and Times to Talk</label>
+        <input
+          id="consult-times"
+          type="text"
+          name="times"
+          required
+          maxLength={200}
+          value={formData.times}
+          onChange={handleChange}
+          placeholder="Weekday mornings, or Thursday after 3"
+          className={inputClass}
+        />
       </div>
 
       <div>
@@ -146,7 +178,7 @@ export default function CustomOrderForm() {
         disabled={loading}
         className="w-full bg-champagne text-ink font-semibold uppercase tracking-[0.18em] text-[0.78rem] py-4 rounded-[3px] border-none cursor-pointer hover:bg-white hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(143,111,62,0.4)] transition-all duration-200 disabled:opacity-60 font-sans"
       >
-        {loading ? "Sending..." : "Send Message →"}
+        {loading ? "Sending..." : "Request My Free Consultation →"}
       </button>
     </form>
   );

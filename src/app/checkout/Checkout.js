@@ -96,7 +96,7 @@ export default function Checkout({ month, initialPlan }) {
           </div>
         )}
         <p className="font-sans text-[0.88rem] text-slate mt-6 mb-4">
-          {done.loggedIn ? "You can come back to this in your portal, under My Plan." : "Check your email to confirm your address, then log in to your portal to see this again."}
+          {done.loggedIn ? "You can come back to this in your portal, under My Plan. Once we confirm your payment, your brand discovery questionnaire will be waiting there too." : "Check your email to confirm your address, then log in to your portal to see this again."}
         </p>
         <a href="/portal" className={`${plain} inline-block no-underline`}>Go to My Portal</a>
       </Frame>

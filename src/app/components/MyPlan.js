@@ -6,7 +6,23 @@ import { Choice, PayWithVenmo, plain, primary, PromoField, UNAPPLIED } from "./P
 const card = "bg-white rounded-2xl border border-border p-6";
 
 // Clients are month to month: they ask for another month here, or say not this time.
-export default function MyPlan({ info, send, checkPromo, showToast }) {
+export default function MyPlan(props) {
+  const { discovery } = props.info;
+  return (
+    <>
+      {discovery && (
+        <div className="bg-ink rounded-2xl p-6 mb-6">
+          <h2 className="font-serif text-[1.6rem] text-white">Next: your brand discovery</h2>
+          <p className="font-sans text-[0.9rem] text-white/80 mt-1 mb-5">Tell us about your style, colors and audience so your content looks and sounds like you. Already sent it? You&apos;re all set.</p>
+          <a href={discovery} target="_blank" rel="noopener noreferrer" className="inline-block font-sans text-[0.88rem] font-semibold bg-champagne text-ink px-6 py-3 rounded-full no-underline hover:bg-white transition-colors">Start Brand Discovery</a>
+        </div>
+      )}
+      <MonthRequest {...props} />
+    </>
+  );
+}
+
+function MonthRequest({ info, send, checkPromo, showToast }) {
   const { month, answer } = info;
   const [editing, setEditing] = useState(false);
   const [plan, setPlan] = useState(answer?.plan || SAME_PLAN);

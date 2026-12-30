@@ -60,7 +60,7 @@ const STATUS_OPTIONS = [
   { value: "revision",          label: "Revision Requested" },
   { value: "completed",         label: "Completed" },
 ];
-const NOTIF_ICONS = { "new-order": "🛒", "message": "💬", "revision": "✏️", "questionnaire": "📝", "media": "🎬", "plan": "🗓️" };
+const NOTIF_ICONS = { "new-order": "🛒", "message": "💬", "revision": "✏️", "questionnaire": "📝", "media": "🎬", "plan": "🗓️", "consultation": "📞" };
 
 // ── Utilities ──────────────────────────────────────────────────────────────────
 function fmtDate(iso) {
