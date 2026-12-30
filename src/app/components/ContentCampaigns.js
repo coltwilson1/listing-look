@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { groupSlides } from "@/app/lib/carousels";
 import { isVideo } from "@/app/lib/mediaRules";
 import PostThumb from "./PostThumb";
-import { usePostDrag } from "./usePostDrag";
+import { useFolderDrag, usePostDrag } from "./usePostDrag";
 
 // Dates are plain YYYY-MM-DD, so format in UTC to avoid shifting a day.
 function fmtPostDate(date) {
@@ -28,9 +28,26 @@ function download(url, name) {
 // by My Content in the client portal. Each post needs a `src`,
 // and can be an image or a reel.
 // `editor(campaign, post, close)` adds an Edit button that shows what it returns.
-// `onDrop(campaign, post, { to, before })` lets posts be dragged between folders.
-export default function ContentCampaigns({ campaigns, showToast, actions, editor, onDrop }) {
+// `onDrop(campaign, post, { to, before })` lets posts be dragged between folders,
+// and `onReorder(ids)` lets the folders themselves be dragged up and down.
+export default function ContentCampaigns({ campaigns, showToast, actions, editor, onDrop, onReorder }) {
   const dnd = usePostDrag(onDrop);
+  const folderDnd = useFolderDrag(campaigns.map((c) => c.id), onReorder);
+  const lifted = folderDnd.drag?.campaign.id;
+  const pointerY = useRef(0);
+  useEffect(() => { pointerY.current = folderDnd.drag?.y ?? pointerY.current; });
+
+  // Folders close while one is moving, so keep the moving one by the pointer,
+  // and in view once they open again.
+  useLayoutEffect(() => {
+    if (!lifted) return;
+    const section = document.querySelector(`[data-campaign="${lifted}"]`);
+    window.scrollBy({ top: section.getBoundingClientRect().top - pointerY.current + 25, behavior: "instant" });
+    return () => requestAnimationFrame(() => {
+      const top = document.querySelector(`[data-campaign="${lifted}"]`)?.getBoundingClientRect().top ?? 0;
+      if (top < 80 || top > window.innerHeight - 160) window.scrollBy({ top: top - 140, behavior: "instant" });
+    });
+  }, [lifted]);
   const files = useRef(new Map()); // image URL -> Promise<File>
   const ready = useRef(new Map()); // image URL -> File, once loaded
 
@@ -103,9 +120,14 @@ export default function ContentCampaigns({ campaigns, showToast, actions, editor
   return (
     <>
       {campaigns.map((c) => (
-        <Campaign key={c.id} campaign={c} startOpen={c === newest} actions={actions} editor={editor} dnd={dnd} tools={{ loadFile, saveGraphics, copyCaption }} />
+        <Campaign key={c.id} campaign={c} startOpen={c === newest} actions={actions} editor={editor} dnd={dnd} folderDnd={folderDnd} tools={{ loadFile, saveGraphics, copyCaption }} />
       ))}
       {dnd.drag && createPortal(<DragLayer drag={dnd.drag} folders={campaigns.filter((c) => !c.solo)} />, document.body)}
+      {folderDnd.drag?.before === "" && <div className="h-1 rounded-full bg-brass" />}
+      {folderDnd.drag && createPortal(
+        <div style={{ left: folderDnd.drag.x, top: folderDnd.drag.y }} className="fixed z-[210] pointer-events-none -translate-y-1/2 max-w-[260px] bg-white border border-brass rounded-xl shadow-xl px-4 py-3 rotate-1 font-serif text-[1.1rem] leading-snug text-ink">{folderDnd.drag.campaign.title}</div>,
+        document.body
+      )}
     </>
   );
 }
@@ -131,6 +153,10 @@ function DragLayer({ drag, folders }) {
   );
 }
 
+function Dots() {
+  return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor">{[3, 10, 17].flatMap((y) => [3, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" />))}</svg>;
+}
+
 function Chevron({ open }) {
   return (
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`flex-shrink-0 text-slate transition-transform ${open ? "rotate-180" : ""}`}>
@@ -139,24 +165,38 @@ function Chevron({ open }) {
   );
 }
 
-function Campaign({ campaign: c, startOpen, actions, editor, tools, dnd }) {
-  const [open, setOpen] = useState(startOpen);
+function Campaign({ campaign: c, startOpen, actions, editor, tools, dnd, folderDnd }) {
+  const [isOpen, setOpen] = useState(startOpen);
+  const moving = folderDnd.drag; // a folder is being dragged, so all are closed
+  const open = isOpen && !moving;
+  const line = moving?.before === c.id && <div className="h-1 rounded-full bg-brass mb-3" />;
   const posts = groupSlides(c.posts);
   const row = (p, footer) => <Post key={p.file} post={p} tools={tools} editor={editor && ((close) => editor(c, p, close))} footer={footer} dnd={dnd} campaign={c} />;
   const target = dnd.drag?.target;
   const isTarget = target?.to === c.id && dnd.drag.from !== c.id;
-  if (c.solo) return <section className="mb-5">{posts.map((p) => row(p, actions?.(c)))}</section>;
+  if (c.solo) return <section data-campaign={c.id} className="mb-5">{line}{posts.map((p) => row(p, actions?.(c)))}</section>;
   return (
-    <section data-drop={c.id} className={`mb-8 rounded-2xl ${isTarget ? "outline outline-2 outline-offset-8 outline-brass" : ""}`}>
+    <section data-drop={c.id} data-campaign={c.id} className={`mb-8 rounded-2xl ${isTarget ? "outline outline-2 outline-offset-8 outline-brass" : ""} ${moving?.campaign.id === c.id ? "opacity-40" : ""}`}>
+      {line}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-3 min-w-0 text-left bg-transparent border-none p-0 cursor-pointer">
+        <div onPointerDown={(e) => folderDnd.start(e, c, Boolean(e.target.closest("[data-grip]")))} className={`flex items-center min-w-0 ${folderDnd.enabled ? "select-none" : ""}`}>
+        {folderDnd.enabled && (
+          <button type="button" data-grip title="Drag to reorder folders" aria-label={`Move ${c.title}. Use the up and down arrow keys`} onKeyDown={(e) => {
+            const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+            if (by) { e.preventDefault(); folderDnd.step(c.id, by); }
+          }} className="flex items-center justify-center w-10 h-11 -ml-2 flex-shrink-0 text-slate bg-transparent border-none p-0 cursor-grab touch-none">
+            <Dots />
+          </button>
+        )}
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!isOpen)} className="flex items-center gap-3 min-w-0 text-left bg-transparent border-none p-0 cursor-pointer">
           <Chevron open={open} />
           <span className="min-w-0">
             <span className="block font-serif text-[1.4rem] text-ink">{c.title}</span>
             <span className="block font-sans text-[0.82rem] text-slate mt-0.5">{posts.length} {posts.length === 1 ? "post" : "posts"}{c.note && ` · ${c.note}`}</span>
           </span>
         </button>
-        {actions?.(c)}
+        </div>
+        {!moving && actions?.(c)}
       </div>
       {open && <div className="space-y-3">{posts.map((p) => row(p))}{target?.to === c.id && target.before === "" && <div className="h-1 rounded-full bg-brass" />}</div>}
     </section>
@@ -183,7 +223,7 @@ function Post({ post: p, tools, editor, footer, dnd, campaign }) {
       <div onPointerDown={(e) => dnd.start(e, campaign, p, Boolean(e.target.closest("[data-grip]")))} className={`flex items-stretch ${dnd.enabled ? "select-none" : ""}`}>
       {dnd.enabled && (
         <span data-grip title="Drag to another folder" className="flex items-center justify-center w-10 flex-shrink-0 text-slate cursor-grab touch-none select-none">
-          <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor">{[3, 10, 17].flatMap((y) => [3, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" />))}</svg>
+          <Dots />
         </span>
       )}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex-1 min-w-0 flex items-center gap-4 p-3 pr-5 text-left bg-transparent border-none cursor-pointer ${dnd.enabled ? "pl-0" : ""}`}>

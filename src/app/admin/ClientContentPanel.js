@@ -316,6 +316,15 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
     if (problem) showToast(problem, "error");
   }
 
+  // Shows the new order right away, and puts it back if it can't be saved.
+  async function reorderFolders(ids) {
+    const before = campaigns;
+    setCampaigns(ids.map((id) => before.find((c) => c.id === id)));
+    const result = await api(path, "PATCH", { folders: ids }).catch(() => ({ error: "Couldn't save the new order. Please try again." }));
+    if (result.error) setCampaigns(before);
+    showToast(result.error || "Folder order updated", result.error ? "error" : "success");
+  }
+
   async function remove(id) {
     setProgress("Removing…");
     const result = await api(`${path}?batch=${id}`, "DELETE");
@@ -396,12 +405,13 @@ export default function ClientContentPanel({ client, showToast, onClose }) {
       {!draft && error && <p role="alert" className="font-sans text-[0.82rem] text-rose-600 mb-4">{error}</p>}
       {!campaigns && <p className="font-sans text-[0.85rem] text-slate">Loading…</p>}
       {campaigns?.length === 0 && !draft && !error && <p className="font-sans text-[0.85rem] text-slate">Nothing here yet. My Content appears in their portal once you add something.</p>}
-      {campaigns?.length > 0 && !draft && <p className="font-sans text-[0.8rem] text-slate mb-5">To move a post, drag it by the dots onto another folder. Drag it up or down to change the order.</p>}
+      {campaigns?.length > 0 && !draft && <p className="font-sans text-[0.8rem] text-slate mb-5">To move a post, drag it by the dots onto another folder. Drag it up or down to change the order. Folders move the same way, by the dots next to their name.</p>}
       {campaigns && (
         <ContentCampaigns
           campaigns={campaigns}
           showToast={showToast}
           onDrop={drop}
+          onReorder={reorderFolders}
           editor={(c, p, close) => <PostEditor post={p} batch={c} folders={folders} onSave={(changes, move) => savePost(c.id, changes, move)} onClose={close} />}
           actions={(c) => renaming === c.id ? (
             <BatchNameEditor batch={c} onSave={(changes) => saveFolder(c.id, changes, "Name updated")} onClose={() => setRenaming(null)} />

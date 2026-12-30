@@ -17,7 +17,7 @@ export function hasSyncKey(req) {
 export async function listSynced(sb, userId) {
   await ensureBucket(sb);
   const files = must(await sb.storage.from(BUCKET).list(userId, { limit: 1000 }));
-  const paths = files.filter((f) => f.name.endsWith(".json")).map((f) => `${userId}/${f.name}`);
+  const paths = files.filter((f) => f.name.endsWith(".json") && isBatchId(f.name.slice(0, -5))).map((f) => `${userId}/${f.name}`);
   return (await readBatches(sb, paths)).map((b) => ({
     id: b.id,
     title: b.title,

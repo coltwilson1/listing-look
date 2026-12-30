@@ -13,6 +13,7 @@ export const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "web
 // The admin can add reels as well as images.
 const POST_EXT = { ...EXT, "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 
+const ORDER = "order";
 const BATCH_ID = /^\d{13}-[a-f0-9]{8}$/;
 const FILE = /^([a-f0-9]{8}-)?\d{2}\.(png|jpg|webp|mp4|mov|webm)$/;
 export const isUuid = (v) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -212,11 +213,27 @@ export async function movePost(sb, userId, { batchId, files, to, folderName }) {
   return null;
 }
 
-// Newest first, with temporary links to the private images.
+// The admin's own order for folders and single posts, kept beside them in
+// order.json. Anything newer than that order shows first.
+export async function reorderFolders(sb, userId, { folders }) {
+  const files = must(await sb.storage.from(BUCKET).list(userId, { limit: 1000 }));
+  const ids = files.map((f) => f.name.slice(0, -5)).filter(isBatchId);
+  const same = Array.isArray(folders) && folders.length === ids.length && new Set(folders).size === ids.length && ids.every((id) => folders.includes(id));
+  if (!same) return "Your folders have changed. Please refresh and try again.";
+  await saveBatch(sb, userId, { id: ORDER, folders });
+  return null;
+}
+
+// In the admin's order, or newest first, with temporary links to the private images.
 export async function listContent(sb, userId) {
   await ensureBucket(sb);
   const files = must(await sb.storage.from(BUCKET).list(userId, { limit: 1000 }));
-  const ids = files.filter((f) => f.name.endsWith(".json")).map((f) => f.name.slice(0, -5)).sort().reverse();
+  const ids = files.filter((f) => f.name.endsWith(".json")).map((f) => f.name.slice(0, -5)).filter(isBatchId).sort().reverse();
+  if (files.some((f) => f.name === `${ORDER}.json`)) {
+    const [{ folders }] = await readBatches(sb, [`${userId}/${ORDER}.json`]);
+    const place = new Map(folders.map((id, i) => [id, i]));
+    ids.sort((a, b) => (place.get(a) ?? -1) - (place.get(b) ?? -1));
+  }
   const batches = await readBatches(sb, ids.map((id) => `${userId}/${id}.json`));
   return Promise.all(
     batches.map(async (batch) => {
