@@ -1,3 +1,4 @@
+import { LISTING_ORDERS_OPEN } from "@/app/lib/features";
 const FETCH_HEADERS = {
   "User-Agent":
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -329,6 +330,7 @@ function deduplicatePhotos(urls) {
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 export async function POST(req) {
+  if (!LISTING_ORDERS_OPEN) return Response.json({ error: "Listing Launch is coming soon." }, { status: 403 });
   try {
     const { url } = await req.json();
     if (!url || !url.startsWith("http")) {

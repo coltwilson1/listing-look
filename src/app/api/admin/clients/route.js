@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createPasswordLink, findByUsername, listAllUsers, serviceClient } from "@/app/lib/accounts";
 import { accountType, BUSINESS, businessDetails, otherType, PERSONAL } from "@/app/lib/accountType";
 import { isAdmin } from "@/app/lib/adminAuth";
+import { planSummary } from "@/app/lib/clientPlan";
 import { sendPasswordEmail } from "@/app/lib/mailer";
 import { isValidUsername, normalizeUsername, USERNAME_HINT } from "@/app/lib/usernameRules";
 
@@ -35,6 +36,7 @@ export async function GET(req) {
         brokerage: p?.brokerage || "",
         mobilePhone: p?.mobile_phone || "",
         officePhone: p?.office_phone || "",
+        plan: planSummary(u),
         createdAt: u.created_at,
         lastLogin: u.last_sign_in_at || null,
         orderCount: orders.data.filter((o) => (o.user_id ? o.user_id === u.id : o.client_email === email)).length,

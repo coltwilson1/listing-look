@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PLANS } from "@/app/lib/plans";
 
 export default function CustomOrderForm() {
   const [formData, setFormData] = useState({
@@ -117,10 +118,7 @@ export default function CustomOrderForm() {
           className={inputClass + " appearance-none cursor-pointer"}
         >
           <option value="" style={{ background: "#14243A" }}>Select one...</option>
-          <option style={{ background: "#14243A" }}>Starter — $300/month</option>
-          <option style={{ background: "#14243A" }}>Essential — $450/month</option>
-          <option style={{ background: "#14243A" }}>Growth — $600/month</option>
-          <option style={{ background: "#14243A" }}>Signature — $750/month</option>
+          {PLANS.map((p) => <option key={p.name} style={{ background: "#14243A" }}>{`${p.name} — $${p.price}/month`}</option>)}
           <option style={{ background: "#14243A" }}>Logo &amp; Branding — $150 one-time</option>
           <option style={{ background: "#14243A" }}>Other services — websites &amp; more</option>
           <option style={{ background: "#14243A" }}>Not sure yet — just exploring</option>

@@ -1,3 +1,4 @@
+import { LISTING_ORDERS_OPEN } from "@/app/lib/features";
 import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -11,6 +12,7 @@ const STAGE_INSTRUCTIONS = {
 };
 
 export async function POST(req) {
+  if (!LISTING_ORDERS_OPEN) return Response.json({ error: "Listing Launch is coming soon." }, { status: 403 });
   try {
     const { agent, listing, stage } = await req.json();
 

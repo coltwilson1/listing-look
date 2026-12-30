@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { LISTING_ORDERS_OPEN } from "@/app/lib/features";
 import { flattenOrder } from "@/app/lib/orderUtils";
 
 function serviceClient() {
@@ -11,6 +12,7 @@ function serviceClient() {
 }
 
 export async function POST(req) {
+  if (!LISTING_ORDERS_OPEN) return NextResponse.json({ error: "Listing orders are coming soon." }, { status: 403 });
   try {
     const body = await req.json();
     const { order, clientName, clientEmail, clientPhone } = body;

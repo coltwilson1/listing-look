@@ -13,6 +13,8 @@ import PostcardOrderModal from "@/app/components/PostcardOrderModal";
 import ContentCampaigns from "@/app/components/ContentCampaigns";
 import MediaLibrary from "@/app/components/MediaLibrary";
 import { LogoImage } from "@/app/components/Logo";
+import MyPlan from "@/app/components/MyPlan";
+import { LISTING_ORDERS_OPEN } from "@/app/lib/features";
 
 // ── Status config ─────────────────────────────────────────────────────────────
 
@@ -46,18 +48,20 @@ function fmt(iso) {
 export default function PortalPage() {
   const [user, setUser]           = useState(null);
   const [loading, setLoading]     = useState(true);
-  const [view, setView]           = useState("orders"); // "orders" | "content" | "media" | "profile"
+  const [view, setView]           = useState("orders"); // "orders" | "plan" | "content" | "media" | "profile"
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [sidebarOpen, setSidebarOpen]     = useState(false);
   const [socialOpen, setSocialOpen]       = useState(false);
   const [postcardOpen, setPostcardOpen]   = useState(false);
   const [content, setContent]             = useState([]); // pushed by the admin
+  const [plan, setPlan]                   = useState(null); // { month, answer }
   const userId = user?.id;
   const hasOrders = Boolean(user?.orders.length);
 
   useEffect(() => {
     if (!userId) return;
     let current = true;
+    clientApi("plan").then((info) => { if (current && !info.error) setPlan(info); });
     fetchContent().then((campaigns) => {
       if (!current) return;
       setContent(campaigns);
@@ -77,6 +81,13 @@ export default function PortalPage() {
   useEffect(() => {
     getCurrentUser().then((u) => { setUser(u); setLoading(false); }).catch(() => setLoading(false));
   }, []);
+
+  // Returns a message if it couldn't be sent.
+  async function sendPlan(body) {
+    const info = await clientApi("plan", "POST", body);
+    if (info.error) return info.error;
+    setPlan(info);
+  }
 
   async function handleLogout() {
     await logout();
@@ -121,6 +132,7 @@ export default function PortalPage() {
         <nav className="flex-1 px-4 py-6 space-y-1">
           {[
             { id: "orders",  label: "My Orders",  icon: "📦" },
+            ...(plan ? [{ id: "plan", label: "My Plan", icon: "🗓️" }] : []),
             ...(content.length ? [{ id: "content", label: "My Content", icon: "🎨" }] : []),
             { id: "media",   label: "My Media",   icon: "🎬" },
             user.isBusiness ? { id: "profile", label: "Business Profile", icon: "🏢" } : { id: "profile", label: "My Profile", icon: "👤" },
@@ -143,16 +155,18 @@ export default function PortalPage() {
           <div className="pt-3 border-t border-white/10">
             <p className="font-sans text-[0.68rem] uppercase tracking-[0.1em] text-white/30 px-4 mb-2">New Order</p>
             <button
+              disabled={!LISTING_ORDERS_OPEN}
               onClick={() => { setSocialOpen(true); setSidebarOpen(false); }}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left font-sans text-[0.88rem] text-white/70 hover:bg-white/10 hover:text-white transition-all border-none cursor-pointer"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left font-sans text-[0.88rem] text-white/70 hover:bg-white/10 hover:text-white transition-all border-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
             >
-              <span>📱</span> Social Media
+              <span>📱</span> Listing Graphics <ComingSoon />
             </button>
             <button
+              disabled={!LISTING_ORDERS_OPEN}
               onClick={() => { setPostcardOpen(true); setSidebarOpen(false); }}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left font-sans text-[0.88rem] text-white/70 hover:bg-white/10 hover:text-white transition-all border-none cursor-pointer"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left font-sans text-[0.88rem] text-white/70 hover:bg-white/10 hover:text-white transition-all border-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
             >
-              <span>📮</span> Postcards & Print
+              <span>📮</span> Postcards & Print <ComingSoon />
             </button>
           </div>
         </nav>
@@ -189,6 +203,14 @@ export default function PortalPage() {
         </div>
 
         <main className="flex-1 overflow-y-auto">
+          {plan?.month.remind && !plan.answer && view !== "plan" && !selectedOrder && (
+            <div className="max-w-[860px] mx-auto px-6 pt-8 -mb-2">
+              <div className="flex items-center justify-between gap-4 bg-ink rounded-2xl px-5 py-4 flex-wrap">
+                <p className="font-sans text-[0.9rem] text-white">Would you like another month of content for {plan.month.name}?</p>
+                <button onClick={() => setView("plan")} className="font-sans text-[0.82rem] font-semibold bg-champagne text-ink px-5 py-2 rounded-full hover:bg-white transition-colors border-none cursor-pointer">Choose</button>
+              </div>
+            </div>
+          )}
           {selectedOrder ? (
             <OrderDetailView
               order={selectedOrder}
@@ -204,7 +226,12 @@ export default function PortalPage() {
               onNewSocial={() => setSocialOpen(true)}
               onNewPostcard={() => setPostcardOpen(true)}
               onGoToProfile={() => setView("profile")}
+              onGoToPlan={plan ? () => setView("plan") : null}
             />
+          ) : view === "plan" ? (
+            <PortalPageView title="My Plan" intro="You're month to month, so each month is up to you.">
+              {(showToast) => <MyPlan info={plan} send={sendPlan} checkPromo={(code) => clientApi("plan/promo", "POST", { code })} showToast={showToast} />}
+            </PortalPageView>
           ) : view === "content" ? (
             <MyContentView campaigns={content} />
           ) : view === "media" ? (
@@ -215,10 +242,15 @@ export default function PortalPage() {
         </main>
       </div>
 
-      <SocialMediaOrderModal open={socialOpen} onClose={async () => { setSocialOpen(false); await refreshUser(); }} />
-      <PostcardOrderModal open={postcardOpen} onClose={async () => { setPostcardOpen(false); await refreshUser(); }} />
+      <SocialMediaOrderModal open={LISTING_ORDERS_OPEN && socialOpen} onClose={async () => { setSocialOpen(false); await refreshUser(); }} />
+      <PostcardOrderModal open={LISTING_ORDERS_OPEN && postcardOpen} onClose={async () => { setPostcardOpen(false); await refreshUser(); }} />
     </div>
   );
+}
+
+function ComingSoon() {
+  if (LISTING_ORDERS_OPEN) return null;
+  return <span className="ml-auto text-[0.68rem] whitespace-nowrap">Coming soon</span>;
 }
 
 // ── My Content ────────────────────────────────────────────────────────────────
@@ -386,7 +418,7 @@ function LoginScreen({ onLogin }) {
         </form>
         <p className="font-sans text-[0.85rem] text-slate text-center mt-6">
           Don't have an account?{" "}
-          <a href="/#services" className="text-brass hover:underline no-underline">Place an order</a> to get started.
+          <a href="/#plans" className="text-brass hover:underline no-underline">See our plans</a> to get started.
         </p>
       </div>
     </div>
@@ -395,7 +427,7 @@ function LoginScreen({ onLogin }) {
 
 // ── Orders View ───────────────────────────────────────────────────────────────
 
-function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard, onGoToProfile }) {
+function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard, onGoToProfile, onGoToPlan }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const orders = user.orders || [];
@@ -423,7 +455,7 @@ function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard
           <h1 className="font-serif text-[2rem] text-ink">Welcome back, {firstName}!</h1>
           <p className="font-sans text-[0.9rem] text-slate mt-1">Here's a summary of your design orders.</p>
         </div>
-        <div className="relative" ref={dropdownRef}>
+        {LISTING_ORDERS_OPEN && <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen((o) => !o)}
             className="flex items-center gap-2 font-sans bg-brass text-white font-semibold text-[0.88rem] px-5 py-2.5 rounded-full hover:bg-brass-dark transition-colors border-none cursor-pointer"
@@ -449,7 +481,7 @@ function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard
               </button>
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Profile completion banner */}
@@ -490,10 +522,12 @@ function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard
         <div className="text-center py-16 bg-white rounded-2xl border border-border">
           <div className="text-4xl mb-3">📭</div>
           <h3 className="font-serif text-[1.3rem] text-ink mb-2">No orders yet</h3>
-          <p className="font-sans text-[0.88rem] text-slate mb-5">Place your first order to get started.</p>
-          <a href="/#services" className="inline-block font-sans bg-brass text-white font-semibold px-6 py-2.5 rounded-full no-underline hover:bg-brass-dark transition-colors text-[0.9rem]">
-            Browse Services
-          </a>
+          <p className="font-sans text-[0.88rem] text-slate mb-5">Listing graphics and postcards are coming soon.</p>
+          {onGoToPlan && (
+            <button onClick={onGoToPlan} className="font-sans bg-brass text-white font-semibold px-6 py-2.5 rounded-full hover:bg-brass-dark transition-colors text-[0.9rem] border-none cursor-pointer">
+              See My Plan
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

@@ -3,6 +3,7 @@ import { BUSINESS, PERSONAL } from "@/app/lib/accountType";
 import { USERNAME_HINT } from "@/app/lib/usernameRules";
 import MediaLibrary from "@/app/components/MediaLibrary";
 import ClientContentPanel from "./ClientContentPanel";
+import ClientPlanPanel, { PlanBadge } from "./ClientPlanPanel";
 import { api, danger, dark, light } from "./ui";
 
 const EMPTY = { accountType: PERSONAL, otherName: "", contact: "", website: "", name: "", username: "", email: "", brokerage: "", mobilePhone: "", officePhone: "" };
@@ -254,7 +255,7 @@ export default function ClientAccountsView({ showToast }) {
                   <span className="block font-sans text-[0.95rem] font-semibold text-ink truncate">{c.name || c.email}</span>
                   <span className="block font-sans text-[0.8rem] text-slate truncate">{[c.username || "No username yet", c.accountType === BUSINESS ? "Business" : "", c.accountType === BUSINESS ? c.contact : c.brokerage].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span className="font-sans text-[0.78rem] text-slate flex-shrink-0">{c.orderCount} {c.orderCount === 1 ? "order" : "orders"}</span>
+                <span className="flex-shrink-0"><PlanBadge plan={c.plan} /></span>
               </button>
 
               {open && (
@@ -288,10 +289,12 @@ export default function ClientAccountsView({ showToast }) {
                     </div>
                   ) : (
                     <>
+                      <ClientPlanPanel client={c} showToast={showToast} onChange={load} />
                       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4 m-0">
                         {[
                           ["Account Type", c.accountType === BUSINESS ? "Business" : "Personal"],
                           ...FIELDS[c.accountType].filter((f) => f.key !== "name").map((f) => [f.label, c[f.key] || (f === USERNAME ? "Not chosen yet" : "—")]),
+                          ["Orders", c.orderCount],
                           ["Joined", fmtDate(c.createdAt)],
                           ["Last Login", fmtDate(c.lastLogin)],
                         ].map(([label, value]) => (

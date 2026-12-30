@@ -6,6 +6,7 @@ import { supabase } from "@/app/lib/supabase";
 import { LogoImage } from "@/app/components/Logo";
 import { answerRows } from "@/app/brand-discovery/questions";
 import PromoLibraryView from "./PromoLibraryView";
+import PromoCodesView from "./PromoCodesView";
 import BrandBoardPanel from "./BrandBoardPanel";
 import DeleteQuestionnaire from "./DeleteQuestionnaire";
 import ClientAccountsView from "./ClientAccountsView";
@@ -59,7 +60,7 @@ const STATUS_OPTIONS = [
   { value: "revision",          label: "Revision Requested" },
   { value: "completed",         label: "Completed" },
 ];
-const NOTIF_ICONS = { "new-order": "🛒", "message": "💬", "revision": "✏️", "questionnaire": "📝", "media": "🎬" };
+const NOTIF_ICONS = { "new-order": "🛒", "message": "💬", "revision": "✏️", "questionnaire": "📝", "media": "🎬", "plan": "🗓️" };
 
 // ── Utilities ──────────────────────────────────────────────────────────────────
 function fmtDate(iso) {
@@ -89,7 +90,7 @@ function unreadMsgCount(order) {
 
 // Remember the open section so a page refresh doesn't return to the dashboard.
 const VIEW_KEY = "admin-view";
-const SAVED_VIEWS = ["all-orders", "in-progress", "awaiting-approval", "completed", "questionnaires", "promo", "clients"];
+const SAVED_VIEWS = ["all-orders", "in-progress", "awaiting-approval", "completed", "questionnaires", "promo", "promo-codes", "clients"];
 function savedView() {
   try {
     const v = sessionStorage.getItem(VIEW_KEY);
@@ -227,6 +228,7 @@ export default function AdminPage() {
               : view === "completed" ? "Completed"
               : view === "questionnaires" ? "Brand Discovery"
               : view === "promo" ? "Promo Library"
+              : view === "promo-codes" ? "Promo Codes"
               : view === "clients" ? "Client Accounts"
               : ""}
           </span>
@@ -235,7 +237,7 @@ export default function AdminPage() {
             unreadCount={unreadNotifs}
             onMarkRead={async () => { await markNotifsRead(); loadNotifications(); }}
             onClickOrder={(id) => {
-              if (id?.startsWith("media-")) return navigateTo("clients");
+              if (/^(media|plan)-/.test(id || "")) return navigateTo("clients");
               if (id?.startsWith("bd-")) return navigateTo("questionnaires");
               const o = orders.find((x) => x.id === id);
               if (o) openOrderDetail(o);
@@ -256,6 +258,8 @@ export default function AdminPage() {
             <QuestionnairesView showToast={showToast} onDeleted={loadNotifications} />
           ) : view === "promo" ? (
             <PromoLibraryView showToast={showToast} />
+          ) : view === "promo-codes" ? (
+            <PromoCodesView showToast={showToast} />
           ) : view === "clients" ? (
             <ClientAccountsView showToast={showToast} />
           ) : view === "dashboard" ? (
@@ -350,6 +354,7 @@ function AdminSidebar({ view, navigate, awaitingCount, onLogout, open }) {
     { id: "awaiting-approval",  label: "Awaiting Approval",  icon: "◉", badge: awaitingCount },
     { id: "completed",          label: "Completed",          icon: "✓" },
     { id: "clients",            label: "Client Accounts",    icon: "☺" },
+    { id: "promo-codes",        label: "Promo Codes",        icon: "%" },
     { id: "questionnaires",     label: "Brand Discovery",    icon: "✎" },
     { id: "promo",              label: "Promo Library",      icon: "❖" },
   ];
