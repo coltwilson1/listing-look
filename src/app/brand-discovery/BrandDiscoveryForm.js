@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoImage } from "@/app/components/Logo";
 import Icon from "@/app/components/Icons";
 import SamplePost from "@/app/components/SamplePost";
-import { COLOR_FAMILIES, FONT_FEELS, fontsUrl, lettering, STYLES } from "@/app/lib/brandStyles";
+import { COLOR_CHOICES, COLOR_FAMILIES, FONT_FEELS, fontsUrl, lettering, STYLES } from "@/app/lib/brandStyles";
 import { directionFrom } from "@/app/lib/brandDirections";
 import { STEPS } from "./questions";
 import "@/app/components/scroll-home.css";
@@ -30,7 +30,13 @@ const LOOKS = STYLES.map((s) => directionFrom(s));
 const FONTS_URL = fontsUrl([...STYLES.flatMap((s) => [s.fonts.heading, s.fonts.body]), ...FONT_FEELS.map((f) => f.font)]);
 // Shown on their light background, so the choices differ at a glance.
 const LIGHT_FIRST = ["modern-minimal", "warm-welcoming", "fresh-airy", "timeless-classic"];
-const VISUAL = ["looks", "swatches", "typefaces"];
+const VISUAL = ["looks", "swatches", "colors", "typefaces"];
+const GRID = {
+  looks: "grid-cols-2 md:grid-cols-3",
+  swatches: "grid-cols-2 md:grid-cols-5",
+  colors: "grid-cols-3 sm:grid-cols-5 md:grid-cols-6",
+  typefaces: "grid-cols-2 md:grid-cols-3",
+};
 
 // What a visual option shows above its name.
 function OptionPicture({ type, option }) {
@@ -41,6 +47,7 @@ function OptionPicture({ type, option }) {
   if (type === "typefaces") {
     return <span className="flex items-center justify-center text-center h-24" style={lettering(FONT_FEELS.find((f) => f.name === option).font, "clamp(1.45rem, 3.4vw, 1.9rem)")}>Welcome home</span>;
   }
+  if (type === "colors") return <span className="block h-12 rounded-lg border border-ink/10" style={{ background: COLOR_CHOICES.find((c) => c.name === option).hex }} />;
   return (
     <span className="flex h-14 rounded-lg overflow-hidden border border-ink/10">
       {COLOR_FAMILIES.find((f) => f.name === option).colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
@@ -58,16 +65,16 @@ function VisualOptions({ field: { type, label, options, max }, value, onChange }
     onChange(on ? selected.filter((x) => x !== opt) : [...selected, opt]);
   }
   return (
-    <div role="group" aria-label={label} className={`grid gap-3 mt-3 ${type === "swatches" ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"}`}>
+    <div role="group" aria-label={label} className={`grid mt-3 ${type === "colors" ? "gap-2" : "gap-3"} ${GRID[type]}`}>
       {options.map((opt) => {
         const on = selected.includes(opt);
         const full = many && !on && selected.length >= max;
         return (
-          <button key={opt} type="button" aria-pressed={on} onClick={() => toggle(opt)} className={`flex flex-col items-stretch justify-start text-left rounded-[1.25rem] p-2.5 bg-white border-2 cursor-pointer transition-all duration-300 ${on ? "border-ink" : "border-border hover:border-ink/30"} ${full ? "opacity-45" : ""}`}>
+          <button key={opt} type="button" aria-pressed={on} onClick={() => toggle(opt)} className={`relative flex flex-col items-stretch justify-start text-left rounded-[1.25rem] p-2.5 bg-white border-2 cursor-pointer transition-all duration-300 ${on ? "border-ink" : "border-border hover:border-ink/30"} ${full ? "opacity-45" : ""}`}>
             <OptionPicture type={type} option={opt} />
-            <span className="flex items-center justify-between gap-2 mt-2.5 px-1 text-[0.85rem] font-sans text-ink">
+            <span className={`flex items-center justify-between gap-1 mt-2.5 px-1 font-sans text-ink ${type === "colors" ? "text-[0.76rem] leading-tight" : "text-[0.85rem]"}`}>
               {opt}
-              {on && <span className="w-5 h-5 rounded-full bg-champagne text-ink flex items-center justify-center flex-shrink-0"><Icon name="check" size={12} strokeWidth={2.2} /></span>}
+              {on && <span className={`w-5 h-5 rounded-full bg-champagne text-ink flex items-center justify-center flex-shrink-0 ${type === "colors" ? "absolute top-1 right-1 border-2 border-white box-content" : ""}`}><Icon name="check" size={12} strokeWidth={2.2} /></span>}
             </span>
           </button>
         );

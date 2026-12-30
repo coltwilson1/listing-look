@@ -1,7 +1,7 @@
 // Brand Discovery Questionnaire — shared by the form page, the submit API and the admin view.
 // Field types: text | email | tel | url | textarea | chips (multi-select) | choice (single-select cards)
-// Visual types: looks and swatches (multi-select cards) | typefaces (single-select cards)
-import { COLOR_FAMILIES, FONT_FEELS, STYLES } from "@/app/lib/brandStyles";
+// Visual types: looks, swatches and colors (multi-select cards) | typefaces (single-select cards)
+import { COLOR_CHOICES, COLOR_FAMILIES, FONT_FEELS, STYLES } from "@/app/lib/brandStyles";
 
 export const STEPS = [
   {
@@ -49,7 +49,6 @@ export const STEPS = [
         options: ["I have one I love", "I have one, but it needs a refresh", "I don't have one yet", "I use my brokerage's branding"],
         full: true,
       },
-      { name: "colors", label: "Brand colors you use or love", type: "text", placeholder: "Navy and gold, or HEX codes if you have them", full: true },
       { name: "avoid", label: "Anything you never want to see in your brand?", type: "text", placeholder: "Colors, fonts, styles, clichés…", full: true },
       { name: "inspiration", label: "Agents, brands, or accounts whose look you admire", type: "textarea", placeholder: "Share handles or links and what you like about them", full: true },
     ],
@@ -79,6 +78,16 @@ export const STEPS = [
         options: COLOR_FAMILIES.map((f) => f.name),
         full: true,
       },
+      {
+        name: "colorPicks",
+        label: "Any exact colors you want in your palette?",
+        hint: "Choose up to five, or skip this and we'll suggest some.",
+        type: "colors",
+        max: 5,
+        options: COLOR_CHOICES.map((c) => c.name),
+        full: true,
+      },
+      { name: "colors", label: "Tell us more about your colors", type: "text", placeholder: "Mid-century yellows and teal, or HEX codes if you have them", full: true },
       { name: "mood", label: "Overall, should it feel light or dark?", type: "choice", options: ["Light and bright", "Dark and dramatic", "A mix of both"], full: true },
       { name: "fontFeel", label: "Which lettering do you like best?", type: "typefaces", options: FONT_FEELS.map((f) => f.name), full: true },
       {

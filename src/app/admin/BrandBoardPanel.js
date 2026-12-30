@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import BrandDirection from "@/app/components/BrandDirection";
-import { directionFrom, suggestDirections } from "@/app/lib/brandDirections";
+import { brandBrief } from "@/app/lib/brandBrief";
+import { directionFrom, paletteWith, suggestDirections, THEIR_COLORS, wantedColors } from "@/app/lib/brandDirections";
 import { FONTS, fontsUrl, styleById, STYLES } from "@/app/lib/brandStyles";
 import { api, dark, light } from "./ui";
 
@@ -9,22 +10,25 @@ const label = "block font-sans text-[0.75rem] font-semibold text-slate mb-1.5";
 const COLOR_NAMES = ["Main", "Second", "Accent", "Soft", "Background"];
 const TEXTS = [["about", "Description", 3], ["why", "Why it fits", 2], ["photos", "Photos", 2], ["graphics", "Graphics", 2], ["voice", "Voice", 2]];
 
-function DirectionEditor({ direction: d, taken, onChange }) {
+function DirectionEditor({ direction: d, taken, wanted, onChange }) {
   const set = (change) => onChange({ ...d, ...change });
   const style = styleById(d.styleId);
+  const withTheirs = (s) => (wanted.length ? [{ ...paletteWith(s.palettes[0], wanted), name: THEIR_COLORS }] : []);
+  const palettes = [...withTheirs(style), ...style.palettes];
+  const pickStyle = (id) => onChange(directionFrom(styleById(id), withTheirs(styleById(id))[0]));
   const setColor = (i, color) => set({ palette: { name: d.palette.name, colors: d.palette.colors.map((c, j) => (j === i ? color : c)) } });
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-ivory border border-border rounded-2xl p-4 mb-6">
       <label><span className={label}>Style</span>
-        <select className={input} value={d.styleId} onChange={(e) => onChange(directionFrom(styleById(e.target.value)))}>
+        <select className={input} value={d.styleId} onChange={(e) => pickStyle(e.target.value)}>
           {STYLES.filter((s) => s.id === d.styleId || !taken.includes(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </label>
       <label><span className={label}>Name the client sees</span><input className={input} maxLength={80} value={d.name} onChange={(e) => set({ name: e.target.value })} /></label>
       <label className="sm:col-span-2"><span className={label}>Color palette</span>
-        <select className={input} value={style.palettes.some((p) => p.name === d.palette.name) ? d.palette.name : ""} onChange={(e) => set({ palette: structuredClone(directionFrom(style, style.palettes.find((p) => p.name === e.target.value)).palette) })}>
-          {!style.palettes.some((p) => p.name === d.palette.name) && <option value="" disabled>{d.palette.name}</option>}
-          {style.palettes.map((p) => <option key={p.name}>{p.name}</option>)}
+        <select className={input} value={palettes.some((p) => p.name === d.palette.name) ? d.palette.name : ""} onChange={(e) => set({ palette: directionFrom(style, palettes.find((p) => p.name === e.target.value)).palette })}>
+          {!palettes.some((p) => p.name === d.palette.name) && <option value="" disabled>{d.palette.name}</option>}
+          {palettes.map((p) => <option key={p.name} value={p.name}>{p.name === THEIR_COLORS ? "Colors they asked for" : p.name}</option>)}
         </select>
       </label>
       <div className="sm:col-span-2 grid grid-cols-5 gap-2">
@@ -67,7 +71,38 @@ export default function BrandBoardPanel({ submission, showToast }) {
     });
   }, [path, answers]);
 
-  if (!draft) return <p className={`font-sans text-[0.85rem] ${error ? "text-rose-600" : "text-slate"}`}>{error || "Loading brand directions…"}</p>;
+  const wanted = wantedColors(answers);
+  const brief = () => brandBrief(submission, data?.choice);
+
+  async function copyBrief() {
+    try {
+      await navigator.clipboard.writeText(brief());
+      showToast("Copied. Paste it into your AI chat");
+    } catch {
+      showToast("Couldn't copy. Use Download instead", "error");
+    }
+  }
+  function downloadBrief() {
+    const url = URL.createObjectURL(new Blob([brief()], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `brand-discovery-${(answers?.name || "client").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "client"}.txt`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  const briefCard = (
+    <div className="bg-ivory border border-border rounded-2xl px-5 py-4 mb-6">
+      <p className="font-sans text-[0.95rem] font-semibold text-ink">Use their answers in AI</p>
+      <p className="font-sans text-[0.82rem] text-slate mt-1 mb-3">Includes instructions for the AI and every answer except their email and phone number.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={copyBrief} className={dark}>Copy for AI</button>
+        <button type="button" onClick={downloadBrief} className={light}>Download</button>
+      </div>
+    </div>
+  );
+
+  if (!draft) return <div>{briefCard}<p className={`font-sans text-[0.85rem] ${error ? "text-rose-600" : "text-slate"}`}>{error || "Loading brand directions…"}</p></div>;
 
   const shared = Boolean(data.board?.shared);
   const unsaved = !data.board || JSON.stringify([data.board.directions, data.board.note]) !== JSON.stringify([draft.directions, draft.note]);
@@ -104,8 +139,22 @@ export default function BrandBoardPanel({ submission, showToast }) {
   return (
     <div>
       <link rel="stylesheet" href={fontsUrl(FONTS)} precedence="default" />
+      {briefCard}
       <p className="font-sans text-[0.95rem] font-semibold text-ink">Brand directions</p>
       <p className="font-sans text-[0.82rem] text-slate mt-1 mb-4">Suggested from their answers. Change anything you like, then share. They can&apos;t see this until you do.</p>
+
+      {wanted.length > 0 && (
+        <div className="mb-4">
+          <p className={label}>Colors they asked for</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {wanted.map((c) => (
+              <span key={c.hex} className="inline-flex items-center gap-2 font-sans text-[0.82rem] text-ink">
+                <span className="w-6 h-6 rounded-md border border-ink/15" style={{ background: c.hex }} />{c.name === c.hex ? c.hex : `${c.name} ${c.hex}`}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {choice && (
         <div className="bg-white border border-brass rounded-2xl px-5 py-4 mb-4 font-sans">
@@ -128,7 +177,7 @@ export default function BrandBoardPanel({ submission, showToast }) {
             {open === i && (
               <div className="px-4 pb-5 pt-2">
                 <button type="button" onClick={() => setEditing(editing === i ? null : i)} className={`${light} mb-4`}>{editing === i ? "Done Editing" : "Edit This Direction"}</button>
-                {editing === i && <DirectionEditor direction={d} taken={draft.directions.map((x) => x.styleId)} onChange={(next) => change(i, next)} />}
+                {editing === i && <DirectionEditor direction={d} taken={draft.directions.map((x) => x.styleId)} wanted={wanted} onChange={(next) => change(i, next)} />}
                 <BrandDirection direction={d} clientName={answers?.name} />
               </div>
             )}

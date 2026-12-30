@@ -57,6 +57,16 @@ const LAYOUTS = {
     footPanel: second,
     foot: { justifyContent: "flex-end" },
   }),
+  "mid-century": ({ accent, second, soft, line }) => ({
+    shapes: [
+      at({ left: 0, bottom: "18cqw", width: "25cqw", height: "25cqw", background: accent, borderRadius: "0 25cqw 0 0" }),
+      at({ left: "25cqw", bottom: "18cqw", width: "25cqw", height: "25cqw", background: second, borderRadius: "50%" }),
+      at({ left: "50cqw", bottom: "18cqw", width: "25cqw", height: "25cqw", background: soft, borderRadius: "25cqw 0 25cqw 0" }),
+      at({ left: "75cqw", bottom: "18cqw", width: "25cqw", height: "25cqw", background: accent, borderRadius: "25cqw 25cqw 0 0" }),
+      at({ left: 0, right: 0, bottom: "17cqw", height: "1cqw", background: line }),
+    ],
+    text: { padding: "10cqw 8cqw" },
+  }),
   "bright-playful": ({ accent, second, soft }) => ({
     panel: accent,
     shapes: [

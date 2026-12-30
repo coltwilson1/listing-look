@@ -130,6 +130,22 @@ export const STYLES = [
     voice: "Upbeat and a little cheeky, but always helpful.",
     headline: "House hunting, but make it fun!",
   },
+  {
+    id: "mid-century", name: "Mid-Century Modern",
+    about: "Retro color and clean geometry, inspired by 1950s and 60s design. Cheerful, stylish and instantly recognizable.",
+    palettes: [
+      { name: "Palm Springs", colors: ["#1F4E54", "#D96B2B", "#E3A72F", "#F3C6BC", "#FBF4E4"], families: ["Retro & mid-century", "Bright & colorful"] },
+      { name: "Walnut & Teal", colors: ["#4A2F22", "#2F7F7B", "#DDA032", "#EAD9BD", "#FAF5EA"], families: ["Retro & mid-century", "Warm earth tones"] },
+      { name: "Atomic Avocado", colors: ["#3B4224", "#7F8A3A", "#D9632E", "#F0DFA8", "#FBF7E9"], families: ["Retro & mid-century", "Greens"] },
+    ],
+    fonts: { heading: "Righteous", body: "Work Sans" }, fontFeel: "Retro",
+    personality: ["Playful", "Modern", "Bold", "Approachable"], clients: ["Move-up buyers", "First-time buyers"], moods: ["A mix of both", "Light and bright"],
+    photo: ["Architecture and details", "Lifestyle moments", "Bright and airy"], voices: ["Fun and witty", "Friendly and down-to-earth"],
+    photos: "Low rooflines, big windows, warm wood, vintage furniture and sunny color.",
+    graphics: "Geometric shapes, starbursts and blocks of retro color.",
+    voice: "Upbeat and stylish, with a little vintage charm.",
+    headline: "Good homes never go out of style.",
+  },
 ];
 
 export const styleById = (id) => STYLES.find((s) => s.id === id);
@@ -144,21 +160,56 @@ export const COLOR_FAMILIES = [
   { name: "Blues", colors: ["#23475A", "#5F8FA3", "#DDECEE"], words: ["blue", "teal", "aqua", "turquoise"] },
   { name: "Blush & rose", colors: ["#9A6A70", "#D9A59A", "#F3DFDA"], words: ["pink", "blush", "rose"] },
   { name: "Rich jewel tones", colors: ["#4E1D27", "#17352D", "#2C1547"], words: ["burgundy", "maroon", "purple", "plum", "wine", "emerald"] },
+  { name: "Retro & mid-century", colors: ["#E3A72F", "#D96B2B", "#2F7F7B"], words: ["retro", "vintage", "mustard", "teal", "orange"] },
   { name: "Bright & colorful", colors: ["#FF8C42", "#3E9C83", "#D62828"], words: ["bright", "red", "yellow", "orange", "coral", "colorful"] },
+];
+
+// Exact colors a client can ask for. `words` also finds them in typed answers.
+export const COLOR_CHOICES = [
+  { name: "Mustard", hex: "#D9A129", words: ["mustard", "yellow"] },
+  { name: "Butter yellow", hex: "#F4D98B", words: ["butter yellow", "pale yellow", "light yellow", "butter"] },
+  { name: "Burnt orange", hex: "#C8591F", words: ["burnt orange", "rust"] },
+  { name: "Tangerine", hex: "#F28C38", words: ["tangerine", "orange"] },
+  { name: "Coral", hex: "#F27C66", words: ["coral", "salmon"] },
+  { name: "Terracotta", hex: "#B9603F", words: ["terracotta", "clay"] },
+  { name: "Red", hex: "#C62F2D", words: ["red"] },
+  { name: "Burgundy", hex: "#5E1D2B", words: ["burgundy", "maroon", "wine"] },
+  { name: "Hot pink", hex: "#D93A7C", words: ["hot pink", "magenta"] },
+  { name: "Blush pink", hex: "#EDB9B4", words: ["blush pink", "light pink", "pink", "blush"] },
+  { name: "Dusty rose", hex: "#B97A7E", words: ["dusty rose", "rose", "mauve"] },
+  { name: "Lavender", hex: "#BFB0DC", words: ["lavender", "lilac"] },
+  { name: "Purple", hex: "#5D3A82", words: ["purple", "plum"] },
+  { name: "Navy", hex: "#172A4A", words: ["navy blue", "dark blue", "navy"] },
+  { name: "Royal blue", hex: "#2650B8", words: ["royal blue", "cobalt", "blue"] },
+  { name: "Sky blue", hex: "#9CC4DE", words: ["sky blue", "light blue", "baby blue"] },
+  { name: "Turquoise", hex: "#4DB8B2", words: ["turquoise", "aqua"] },
+  { name: "Teal", hex: "#1E7A78", words: ["teal"] },
+  { name: "Emerald", hex: "#146B4E", words: ["emerald green", "emerald", "green"] },
+  { name: "Forest green", hex: "#203D2E", words: ["forest green", "dark green", "hunter green"] },
+  { name: "Olive", hex: "#737238", words: ["olive green", "olive", "avocado"] },
+  { name: "Sage", hex: "#A3B18C", words: ["sage green", "sage"] },
+  { name: "Gold", hex: "#C29B4B", words: ["gold", "brass"] },
+  { name: "Tan", hex: "#C7A67F", words: ["tan", "beige", "taupe"] },
+  { name: "Chocolate", hex: "#4B2F23", words: ["chocolate", "brown", "walnut"] },
+  { name: "Cream", hex: "#F6EEDD", words: ["cream", "ivory"] },
+  { name: "White", hex: "#FFFFFF", words: ["white"] },
+  { name: "Gray", hex: "#8C9096", words: ["gray", "grey", "silver"] },
+  { name: "Charcoal", hex: "#33373D", words: ["charcoal"] },
+  { name: "Black", hex: "#111111", words: ["black"] },
 ];
 
 // One lettering choice per style.
 export const FONT_FEELS = STYLES.map((s) => ({ name: s.fontFeel, font: s.fonts.heading }));
 
 export const FONTS = [
-  "Bodoni Moda", "Dancing Script", "Anton", "Poiret One", "Cinzel", "Arvo", "Fredoka",
+  "Bodoni Moda", "Dancing Script", "Anton", "Poiret One", "Cinzel", "Arvo", "Fredoka", "Righteous",
   "Cormorant Garamond", "Playfair Display", "Lora", "Bitter", "Libre Baskerville", "DM Serif Display", "Oswald", "Poppins", "Josefin Sans", "Quicksand",
   "Montserrat", "Inter", "Nunito", "Open Sans", "Lato", "Source Sans 3", "Work Sans", "Raleway",
 ];
 
 // One stylesheet for the fonts on a page. Weights a font lacks would break the
 // whole request, so ask for 400 and 700 only where both exist.
-const REGULAR_ONLY = ["DM Serif Display", "Anton", "Poiret One"];
+const REGULAR_ONLY = ["DM Serif Display", "Anton", "Poiret One", "Righteous"];
 export function fontsUrl(fonts) {
   const families = [...new Set(fonts)].filter((f) => FONTS.includes(f)).sort();
   return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replaceAll(" ", "+")}${REGULAR_ONLY.includes(f) ? "" : ":wght@400;700"}`).join("&")}&display=swap`;
@@ -174,6 +225,7 @@ const LETTERING = {
   "Poiret One": { fontWeight: 400, size: 1.05, letterSpacing: "0.02em" },
   Cinzel: { fontWeight: 400, size: 0.74, letterSpacing: "0.02em", lineHeight: 1.3 },
   Arvo: { fontWeight: 700, size: 0.92 },
+  Righteous: { fontWeight: 400, size: 1 },
   Fredoka: { fontWeight: 700, size: 1 },
   "DM Serif Display": { fontWeight: 400, size: 1 },
 };

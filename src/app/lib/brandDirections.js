@@ -1,4 +1,4 @@
-import { COLOR_FAMILIES, FONTS, STYLES, styleById } from "./brandStyles";
+import { COLOR_CHOICES, COLOR_FAMILIES, FONTS, STYLES, styleById } from "./brandStyles";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
@@ -12,6 +12,47 @@ const join = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -
 
 export function hexCodes(text) {
   return [...new Set((String(text ?? "").match(/#[0-9a-f]{6}\b/gi) ?? []).map((h) => h.toUpperCase()))];
+}
+
+// Up to five colors the client asked for, as { name, hex }: codes they typed, then
+// colors they picked, then colors they mentioned.
+export function wantedColors(answers) {
+  const a = answers ?? {};
+  let text = String(a.colors ?? "").toLowerCase();
+  const mentioned = [];
+  // Longest names first, so "burnt orange" isn't also read as "orange".
+  const names = COLOR_CHOICES.flatMap((c) => c.words.map((w) => [w, c])).sort((x, y) => y[0].length - x[0].length);
+  for (const [word, choice] of names) {
+    const found = new RegExp(`\\b${word}s?\\b`, "g");
+    const at = text.search(found);
+    if (at < 0) continue;
+    mentioned.push([at, choice]);
+    text = text.replace(found, (m) => " ".repeat(m.length));
+  }
+  const all = [
+    ...hexCodes(a.colors).map((hex) => ({ name: hex, hex })),
+    ...COLOR_CHOICES.filter((c) => list(a.colorPicks).includes(c.name)),
+    ...mentioned.sort((x, y) => x[0] - y[0]).map(([, c]) => c),
+  ];
+  return all.filter((c, i) => all.findIndex((x) => x.hex === c.hex) === i).slice(0, 5).map(({ name, hex }) => ({ name, hex }));
+}
+
+export const THEIR_COLORS = "Your Picks";
+
+// Works the wanted colors into a palette. The darkest leads and the lightest is the
+// background when they suit it; the rest fill accent, second and soft, starting from
+// a different one each `turn`.
+export function paletteWith(palette, wanted, turn = 0) {
+  if (!wanted.length) return palette;
+  const [main, second, accent, soft, background] = palette.colors;
+  const rest = wanted.map((c) => c.hex);
+  const take = (hex) => rest.splice(rest.indexOf(hex), 1)[0];
+  const byLight = [...rest].sort((x, y) => luminance(x) - luminance(y));
+  const lead = luminance(byLight[0]) < 0.18 || rest.length >= 4 ? take(byLight[0]) : main;
+  const back = rest.length && (luminance(byLight.at(-1)) > 0.8 || rest.length === 4) ? take(byLight.at(-1)) : background;
+  const turned = rest.map((_, i) => rest[(i + turn) % rest.length]);
+  const [a = accent, b = second, c = soft] = turned;
+  return { name: THEIR_COLORS, colors: [lead, b, a, c, back] };
 }
 
 // A ready-to-edit direction for one style.
@@ -46,7 +87,9 @@ function reasons(style, palette, a) {
   const parts = [];
   if (list(a.looks).includes(style.name)) parts.push("you picked this look");
   if (said.length) parts.push(`you described your brand as ${join(said)}`);
-  if (colors.length) parts.push(`you're drawn to ${join(colors)}`);
+  const asked = wantedColors(a).map((c) => (c.name.startsWith("#") ? c.name : c.name.toLowerCase()));
+  if (asked.length) parts.push(`you asked for ${join(asked)}`);
+  else if (colors.length) parts.push(`you're drawn to ${join(colors)}`);
   if (!parts.length) return "A different take, to give you something to compare.";
   const text = join(parts);
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
@@ -62,14 +105,9 @@ export function suggestDirections(answers) {
   }).sort((x, y) => y.score - x.score || x.i - y.i);
   const directions = ranked.slice(0, 3).map(({ style, palette }) => directionFrom(style, palette, reasons(style, palette, a)));
 
-  // Colors they already have come first, on the strongest direction.
-  const own = hexCodes(a.colors).slice(0, 3);
-  if (own.length) {
-    const { colors } = directions[0].palette;
-    const [main, second = colors[1], accent = colors[2]] = own.sort((x, y) => luminance(x) - luminance(y));
-    directions[0].palette = { name: "Your Colors", colors: [main, second, accent, colors[3], colors[4]] };
-  }
-  return directions;
+  // Colors they asked for go into all three, arranged differently in each.
+  const wanted = wantedColors(a);
+  return directions.map((d, i) => ({ ...d, palette: paletteWith(d.palette, wanted, i) }));
 }
 
 function luminance(hex) {
