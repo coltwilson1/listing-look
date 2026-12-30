@@ -1,5 +1,7 @@
 // Brand Discovery Questionnaire — shared by the form page, the submit API and the admin view.
 // Field types: text | email | tel | url | textarea | chips (multi-select) | choice (single-select cards)
+// Visual types: looks and swatches (multi-select cards) | typefaces (single-select cards)
+import { COLOR_FAMILIES, FONT_FEELS, STYLES } from "@/app/lib/brandStyles";
 
 export const STEPS = [
   {
@@ -10,7 +12,7 @@ export const STEPS = [
       { name: "name", label: "Full name", type: "text", required: true, placeholder: "Jane Smith" },
       { name: "email", label: "Email address", type: "email", required: true, placeholder: "jane@example.com" },
       { name: "phone", label: "Phone number", type: "tel", placeholder: "(555) 000-0000" },
-      { name: "brokerage", label: "Brokerage", type: "text", required: true, placeholder: "Keller Williams" },
+      { name: "brokerage", label: "Brokerage or business", type: "text", required: true, placeholder: "Keller Williams" },
       { name: "market", label: "Where do you sell?", type: "text", required: true, placeholder: "City, county, or neighborhoods", full: true },
       {
         name: "experience",
@@ -50,6 +52,43 @@ export const STEPS = [
       { name: "colors", label: "Brand colors you use or love", type: "text", placeholder: "Navy and gold, or HEX codes if you have them", full: true },
       { name: "avoid", label: "Anything you never want to see in your brand?", type: "text", placeholder: "Colors, fonts, styles, clichés…", full: true },
       { name: "inspiration", label: "Agents, brands, or accounts whose look you admire", type: "textarea", placeholder: "Share handles or links and what you like about them", full: true },
+    ],
+  },
+  {
+    id: "look",
+    title: "Your look",
+    intro: "Go with your gut. There are no wrong answers, and these shape the options we design for you.",
+    fields: [
+      {
+        name: "looks",
+        label: "Which of these feel like you?",
+        hint: "Choose up to three.",
+        type: "looks",
+        max: 3,
+        required: true,
+        options: STYLES.map((s) => s.name),
+        full: true,
+      },
+      {
+        name: "colorFamilies",
+        label: "Which colors are you drawn to?",
+        hint: "Choose up to three.",
+        type: "swatches",
+        max: 3,
+        required: true,
+        options: COLOR_FAMILIES.map((f) => f.name),
+        full: true,
+      },
+      { name: "mood", label: "Overall, should it feel light or dark?", type: "choice", options: ["Light and bright", "Dark and dramatic", "A mix of both"], full: true },
+      { name: "fontFeel", label: "Which lettering do you like best?", type: "typefaces", options: FONT_FEELS.map((f) => f.name), full: true },
+      {
+        name: "photoStyle",
+        label: "What kind of photos do you love?",
+        hint: "Select all that apply.",
+        type: "chips",
+        options: ["Bright and airy", "Moody and cinematic", "Lifestyle moments", "Architecture and details", "People and community"],
+      },
+      { name: "voice", label: "How should your captions sound?", type: "choice", options: ["Polished and refined", "Friendly and down-to-earth", "Confident and direct", "Fun and witty"], full: true },
     ],
   },
   {

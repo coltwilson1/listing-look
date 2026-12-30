@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoImage } from "@/app/components/Logo";
 import Icon from "@/app/components/Icons";
+import SamplePost from "@/app/components/SamplePost";
+import { COLOR_FAMILIES, FONT_FEELS, fontsUrl, STYLES } from "@/app/lib/brandStyles";
+import { directionFrom } from "@/app/lib/brandDirections";
 import { STEPS } from "./questions";
 import "@/app/components/scroll-home.css";
 
@@ -23,16 +26,63 @@ function isFilled(v) {
   return Array.isArray(v) ? v.length > 0 : Boolean(String(v ?? "").trim());
 }
 
+const LOOKS = STYLES.map((s) => directionFrom(s));
+const FONTS_URL = fontsUrl([...STYLES.flatMap((s) => [s.fonts.heading, s.fonts.body]), ...FONT_FEELS.map((f) => f.font)]);
+const VISUAL = ["looks", "swatches", "typefaces"];
+
+// What a visual option shows above its name.
+function OptionPicture({ type, option }) {
+  if (type === "looks") return <SamplePost direction={LOOKS.find((l) => l.name === option)} />;
+  if (type === "typefaces") {
+    return <span className="block text-[1.35rem] sm:text-[1.7rem] leading-tight py-3 text-center" style={{ fontFamily: `"${FONT_FEELS.find((f) => f.name === option).font}"` }}>Welcome home</span>;
+  }
+  return (
+    <span className="flex h-14 rounded-lg overflow-hidden border border-ink/10">
+      {COLOR_FAMILIES.find((f) => f.name === option).colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
+    </span>
+  );
+}
+
+function VisualOptions({ field: { type, label, options, max }, value, onChange }) {
+  const many = type !== "typefaces";
+  const selected = many ? value || [] : [value];
+  function toggle(opt) {
+    const on = selected.includes(opt);
+    if (!many) return onChange(on ? "" : opt);
+    if (!on && selected.length >= max) return;
+    onChange(on ? selected.filter((x) => x !== opt) : [...selected, opt]);
+  }
+  return (
+    <div role="group" aria-label={label} className={`grid gap-3 mt-3 ${type === "looks" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-3"}`}>
+      {options.map((opt) => {
+        const on = selected.includes(opt);
+        const full = many && !on && selected.length >= max;
+        return (
+          <button key={opt} type="button" aria-pressed={on} onClick={() => toggle(opt)} className={`flex flex-col items-stretch justify-start text-left rounded-[1.25rem] p-2.5 bg-white border-2 cursor-pointer transition-all duration-300 ${on ? "border-ink" : "border-border hover:border-ink/30"} ${full ? "opacity-45" : ""}`}>
+            <OptionPicture type={type} option={opt} />
+            <span className="flex items-center justify-between gap-2 mt-2.5 px-1 text-[0.85rem] font-sans text-ink">
+              {opt}
+              {on && <span className="w-5 h-5 rounded-full bg-champagne text-ink flex items-center justify-center flex-shrink-0"><Icon name="check" size={12} strokeWidth={2.2} /></span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Field({ field, value, onChange }) {
   const { name, label, hint, type, placeholder, required, options, max } = field;
 
   const heading = (
-    <label htmlFor={type === "chips" || type === "choice" ? undefined : name} className={labelClass}>
+    <label htmlFor={["chips", "choice", ...VISUAL].includes(type) ? undefined : name} className={labelClass}>
       {label}
       {required && <span className="text-brass"> *</span>}
       {hint && <span className="block normal-case tracking-normal font-normal text-slate/70 text-[0.82rem] mt-1">{hint}</span>}
     </label>
   );
+
+  if (VISUAL.includes(type)) return <div>{heading}<VisualOptions field={field} value={value} onChange={onChange} /></div>;
 
   if (type === "chips") {
     const selected = value || [];
@@ -177,6 +227,7 @@ export default function BrandDiscoveryForm({ inviteKey }) {
 
   return (
     <main className="ev-page min-h-screen flex flex-col">
+      <link rel="stylesheet" href={FONTS_URL} precedence="default" />
       <nav className="fixed top-0 inset-x-0 z-50 h-14 bg-ink/75 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-[1100px] h-full mx-auto px-6 flex items-center justify-between">
           <LogoImage tone="light" height={30} />
@@ -206,7 +257,7 @@ export default function BrandDiscoveryForm({ inviteKey }) {
                   Thank you, <em className="italic text-brass">{(answers.name || "").split(" ")[0] || "friend"}.</em>
                 </h2>
                 <p className="text-slate text-[0.98rem] leading-[1.7] max-w-[440px] mx-auto">
-                  We&apos;ve received your answers and will review them before your discovery call. We&apos;ll be in touch soon.
+                  We&apos;ve received your answers. Next, we&apos;ll put together brand directions made for you, with colors, fonts and sample posts. We&apos;ll be in touch soon.
                 </p>
               </div>
             ) : (

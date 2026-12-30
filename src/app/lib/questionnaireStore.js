@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 // Brand Discovery submissions are stored as JSON files in a private Supabase
 // Storage bucket (created on first use), so no database table is required.
-const BUCKET = "brand-questionnaires";
+export const BUCKET = "brand-questionnaires";
 
 export function serviceClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);

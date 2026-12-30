@@ -6,6 +6,7 @@ import { supabase } from "@/app/lib/supabase";
 import { LogoImage } from "@/app/components/Logo";
 import { answerRows } from "@/app/brand-discovery/questions";
 import PromoLibraryView from "./PromoLibraryView";
+import BrandBoardPanel from "./BrandBoardPanel";
 import ClientAccountsView from "./ClientAccountsView";
 import { api, danger, light } from "./ui";
 
@@ -492,7 +493,7 @@ function QuestionnairesView({ showToast }) {
     <div className="max-w-[1100px] mx-auto px-6 py-8">
       <div className="mb-7">
         <h1 className="font-serif text-[1.9rem] text-ink">Brand Discovery</h1>
-        <p className="font-sans text-[0.88rem] text-slate mt-0.5">Private questionnaire for agents. Share the link below — it isn&apos;t linked anywhere on the site.</p>
+        <p className="font-sans text-[0.88rem] text-slate mt-0.5">Text or email the link below. When they finish, you get three brand directions to review and share.</p>
       </div>
 
       <InfoCard title="Private questionnaire link">
@@ -552,8 +553,12 @@ function QuestionnairesView({ showToast }) {
                 {open && (
                   <div className="px-5 pb-5 pt-1 border-t border-border">
                     <div className="mt-4">
-                      <InfoGrid items={answerRows(s.answers)} />
+                      <BrandBoardPanel submission={s} showToast={showToast} />
                     </div>
+                    <details className="mt-6 pt-5 border-t border-border">
+                      <summary className="font-sans text-[0.95rem] font-semibold text-ink cursor-pointer mb-4">All their answers</summary>
+                      <InfoGrid items={answerRows(s.answers)} />
+                    </details>
                   </div>
                 )}
               </div>
