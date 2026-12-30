@@ -236,6 +236,13 @@ export default function AdminPage() {
             notifications={notifications}
             unreadCount={unreadNotifs}
             onMarkRead={async () => { await markNotifsRead(); loadNotifications(); }}
+            onClear={async () => {
+              const newest = notifications.reduce((a, b) => (Date.parse(b.timestamp) > Date.parse(a.timestamp) ? b : a));
+              const { error } = await api("notifications", "DELETE", { upTo: newest.timestamp });
+              if (error) showToast(error, "error");
+              else showToast("Notifications cleared");
+              await loadNotifications();
+            }}
             onClickOrder={(id) => {
               if (/^(media|plan)-/.test(id || "")) return navigateTo("clients");
               if (id?.startsWith("bd-")) return navigateTo("questionnaires");
@@ -409,13 +416,20 @@ function AdminSidebar({ view, navigate, awaitingCount, onLogout, open }) {
 }
 
 // ── Notification Bell ──────────────────────────────────────────────────────────
-function NotificationBell({ notifications, unreadCount, onMarkRead, onClickOrder }) {
+function NotificationBell({ notifications, unreadCount, onMarkRead, onClear, onClickOrder }) {
   const [open, setOpen] = useState(false);
+  const [clearing, setClearing] = useState(null); // null | "ask" | "busy"
   const ref = useRef(null);
+
+  async function clearAll() {
+    setClearing("busy");
+    await onClear();
+    setClearing(null);
+  }
 
   useEffect(() => {
     if (!open) return;
-    function close(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    function close(e) { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setClearing(null); } }
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
@@ -425,7 +439,7 @@ function NotificationBell({ notifications, unreadCount, onMarkRead, onClickOrder
   return (
     <div className="relative" ref={ref}>
       <button
-        onClick={() => { setOpen((o) => !o); if (!open && unreadCount > 0) onMarkRead(); }}
+        onClick={() => { setOpen((o) => !o); setClearing(null); if (!open && unreadCount > 0) onMarkRead(); }}
         className="relative w-9 h-9 rounded-full bg-light-gray hover:bg-border flex items-center justify-center border-none cursor-pointer transition-colors"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -442,10 +456,26 @@ function NotificationBell({ notifications, unreadCount, onMarkRead, onClickOrder
         <div className="absolute right-0 top-11 w-80 bg-white rounded-2xl shadow-2xl border border-border z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <p className="font-sans text-[0.82rem] font-bold text-ink">Notifications</p>
-            <button onClick={onMarkRead} className="font-sans text-[0.75rem] text-brass hover:underline border-none bg-transparent cursor-pointer">
-              Mark all read
-            </button>
+            <div className="flex items-center gap-4">
+              <button onClick={onMarkRead} className="font-sans text-[0.75rem] text-brass hover:underline border-none bg-transparent cursor-pointer p-0">
+                Mark all read
+              </button>
+              {recent.length > 0 && (
+                <button onClick={() => setClearing("ask")} className="font-sans text-[0.75rem] text-rose-600 hover:underline border-none bg-transparent cursor-pointer p-0">
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
+          {clearing && (
+            <div className="px-4 py-3 border-b border-border bg-light-gray">
+              <p className="font-sans text-[0.82rem] text-ink mb-2.5">Clear every notification? This can&apos;t be undone.</p>
+              <div className="flex gap-2">
+                <button disabled={clearing === "busy"} onClick={clearAll} className={danger}>{clearing === "busy" ? "Clearing…" : "Clear All"}</button>
+                <button disabled={clearing === "busy"} onClick={() => setClearing(null)} className={light}>Keep Them</button>
+              </div>
+            </div>
+          )}
           {recent.length === 0 ? (
             <div className="px-4 py-8 text-center font-sans text-[0.85rem] text-slate/50">No notifications yet</div>
           ) : (

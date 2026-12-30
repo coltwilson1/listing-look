@@ -33,3 +33,18 @@ export async function GET(req) {
     }))
   );
 }
+
+// Clears everything up to the newest one the admin has seen, so one that
+// arrives in the meantime isn't lost.
+export async function DELETE(req) {
+  if (!isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { upTo } = await req.json().catch(() => ({}));
+  if (!upTo || Number.isNaN(Date.parse(upTo))) return NextResponse.json({ error: "Nothing to clear." }, { status: 400 });
+
+  const { error } = await serviceClient().from("admin_notifications").delete().lte("timestamp", upTo);
+  if (error) {
+    console.error("Clearing notifications failed:", error);
+    return NextResponse.json({ error: "Couldn't clear your notifications. Please try again." }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true });
+}
