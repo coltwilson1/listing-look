@@ -1,6 +1,6 @@
 import { serviceClient } from "@/app/lib/accounts";
 import { isAdmin } from "@/app/lib/adminAuth";
-import { planAnswers, planSummary, saveAnswer } from "@/app/lib/clientPlan";
+import { planAnswers, planSummary, saveAnswer, saveDelivered } from "@/app/lib/clientPlan";
 
 const fail = (error, status = 400) => Response.json({ error }, { status });
 
@@ -21,5 +21,24 @@ export async function POST(req, { params }) {
   } catch (err) {
     console.error("Confirming plan failed:", err);
     return fail("Couldn't confirm it. Please try again.", 500);
+  }
+}
+
+// Mark a month's content as delivered, or undo it.
+export async function PATCH(req, { params }) {
+  if (!isAdmin(req)) return fail("Unauthorized", 401);
+  const { id } = await params;
+  const { month, delivered } = await req.json().catch(() => ({}));
+  try {
+    const sb = serviceClient();
+    const { data: { user } } = await sb.auth.admin.getUserById(id);
+    if (!user) return fail("Account not found.", 404);
+    if (typeof delivered !== "boolean" || !planSummary(user).deliveries.some((d) => d.key === month)) {
+      return fail("That month can't be updated. Refresh and try again.");
+    }
+    return Response.json({ plan: planSummary(await saveDelivered(sb, user, month, delivered)) });
+  } catch (err) {
+    console.error("Updating delivery failed:", err);
+    return fail("Couldn't update it. Please try again.", 500);
   }
 }

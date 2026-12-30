@@ -3,7 +3,7 @@ import { BUSINESS, PERSONAL } from "@/app/lib/accountType";
 import { USERNAME_HINT } from "@/app/lib/usernameRules";
 import MediaLibrary from "@/app/components/MediaLibrary";
 import ClientContentPanel from "./ClientContentPanel";
-import ClientPlanPanel, { PlanBadge } from "./ClientPlanPanel";
+import ClientPlanPanel, { LastCallCard, PlanBadge } from "./ClientPlanPanel";
 import { api, danger, dark, light } from "./ui";
 
 const EMPTY = { accountType: PERSONAL, otherName: "", contact: "", website: "", name: "", username: "", email: "", brokerage: "", mobilePhone: "", officePhone: "" };
@@ -225,6 +225,8 @@ export default function ClientAccountsView({ showToast }) {
 
       {loadError && <p role="alert" className="font-sans text-[0.85rem] text-rose-600 mb-4">{loadError}</p>}
       {!clients && !loadError && <p className="font-sans text-[0.85rem] text-slate">Loading…</p>}
+
+      {clients && <LastCallCard clients={clients} showToast={showToast} onChange={load} />}
 
       {clients?.length > 0 && (
         <input

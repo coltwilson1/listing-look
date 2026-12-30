@@ -61,7 +61,14 @@ export default function PortalPage() {
   useEffect(() => {
     if (!userId) return;
     let current = true;
-    clientApi("plan").then((info) => { if (current && !info.error) setPlan(info); });
+    clientApi("plan").then((info) => {
+      if (!current || info.error) return;
+      setPlan(info);
+      // The last-call email links straight to My Plan.
+      if (new URLSearchParams(window.location.search).get("view") !== "plan") return;
+      setView("plan");
+      window.history.replaceState(null, "", window.location.pathname);
+    });
     fetchContent().then((campaigns) => {
       if (!current) return;
       setContent(campaigns);
@@ -203,10 +210,10 @@ export default function PortalPage() {
         </div>
 
         <main className="flex-1 overflow-y-auto">
-          {plan?.month.remind && !plan.answer && view !== "plan" && !selectedOrder && (
+          {plan?.month.remind && !plan.answer && !plan.delivered && view !== "plan" && !selectedOrder && (
             <div className="max-w-[860px] mx-auto px-6 pt-8 -mb-2">
               <div className="flex items-center justify-between gap-4 bg-ink rounded-2xl px-5 py-4 flex-wrap">
-                <p className="font-sans text-[0.9rem] text-white">Would you like another month of content for {plan.month.name}?</p>
+                <p className="font-sans text-[0.9rem] text-white">Would you like another month of content for {plan.month.name}?{!plan.month.lastCallPassed && ` Last call is ${plan.month.lastCall}.`}</p>
                 <button onClick={() => setView("plan")} className="font-sans text-[0.82rem] font-semibold bg-champagne text-ink px-5 py-2 rounded-full hover:bg-white transition-colors border-none cursor-pointer">Choose</button>
               </div>
             </div>
@@ -230,7 +237,7 @@ export default function PortalPage() {
             />
           ) : view === "plan" ? (
             <PortalPageView title="My Plan" intro="You're month to month, so each month is up to you.">
-              {(showToast) => <MyPlan info={plan} send={sendPlan} checkPromo={(code) => clientApi("plan/promo", "POST", { code })} showToast={showToast} />}
+              {(showToast) => <MyPlan key={plan.month.key} info={plan} onSeeContent={content.length ? () => setView("content") : null} send={sendPlan} checkPromo={(code) => clientApi("plan/promo", "POST", { code })} showToast={showToast} />}
             </PortalPageView>
           ) : view === "content" ? (
             <MyContentView campaigns={content} />

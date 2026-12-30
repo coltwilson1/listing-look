@@ -42,7 +42,7 @@ export function findByIdentifier(sb, identifier) {
 }
 
 // Fixed address: never build account links from the request's Host header.
-const SITE_URL = process.env.SITE_URL || "https://www.elevateyourmarketing.org";
+export const SITE_URL = process.env.SITE_URL || "https://www.elevateyourmarketing.org";
 
 // One-time link for choosing a new password.
 export async function createPasswordLink(sb, email) {

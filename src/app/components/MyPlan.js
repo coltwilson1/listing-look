@@ -22,8 +22,8 @@ export default function MyPlan(props) {
   );
 }
 
-function MonthRequest({ info, send, checkPromo, showToast }) {
-  const { month, answer } = info;
+function MonthRequest({ info, send, checkPromo, showToast, onSeeContent }) {
+  const { month, answer, delivered } = info;
   const [editing, setEditing] = useState(false);
   const [plan, setPlan] = useState(answer?.plan || SAME_PLAN);
   const [note, setNote] = useState(answer?.note || "");
@@ -39,6 +39,18 @@ function MonthRequest({ info, send, checkPromo, showToast }) {
     if (error) return showToast(error, "error");
     setEditing(false);
     showToast(choice === "yes" ? "Request sent" : "Thanks for letting us know");
+  }
+
+  if (delivered) {
+    return (
+      <div className={card}>
+        <p className="font-sans text-[0.75rem] font-semibold text-brass">{month.label}</p>
+        <h2 className="font-serif text-[1.6rem] text-ink mt-1">Your {month.name} content is delivered</h2>
+        <p className="font-sans text-[0.88rem] text-slate mt-2">You don&apos;t need to request {month.name}. Next month&apos;s request opens here on {month.name} 8.</p>
+        {answer?.answer === "yes" && <PayWithVenmo answer={answer} month={month} />}
+        {onSeeContent && <button onClick={onSeeContent} className={`${plain} mt-5`}>See My Content</button>}
+      </div>
+    );
   }
 
   if (answer && !editing) {
@@ -66,6 +78,9 @@ function MonthRequest({ info, send, checkPromo, showToast }) {
   return (
     <div>
       <h2 className="font-serif text-[1.6rem] text-ink mb-4">Would you like content for {month.label}?</h2>
+      <p className="font-sans text-[0.9rem] text-slate -mt-2 mb-5">
+        {month.lastCallPassed ? `The last call was ${month.lastCall}, but you can still ask. Send your request as soon as you can.` : `Last call: please send your request by ${month.lastCall}.`}
+      </p>
       <fieldset className="border-none p-0 m-0 space-y-3">
         <legend className="sr-only">Choose a plan</legend>
         <Choice name={SAME_PLAN} blurb="Keep everything the way it is." checked={plan === SAME_PLAN} onChange={() => setPlan(SAME_PLAN)} />
@@ -88,7 +103,7 @@ function MonthRequest({ info, send, checkPromo, showToast }) {
         <button disabled={busy} onClick={() => submit("no")} className={plain}>Not This Month</button>
         {editing && <button disabled={busy} onClick={() => setEditing(false)} className="font-sans text-[0.85rem] text-slate hover:text-ink bg-transparent border-none cursor-pointer">Cancel</button>}
       </div>
-      <p className="font-sans text-[0.8rem] text-slate mt-4">This sends a request only. You won&apos;t be charged here, and there&apos;s no contract.</p>
+      <p className="font-sans text-[0.8rem] text-slate mt-4">This sends a request only. You won&apos;t be charged here, and there are no subscriptions or contracts. It&apos;s month to month.</p>
     </div>
   );
 }

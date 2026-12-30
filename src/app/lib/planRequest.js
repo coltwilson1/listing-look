@@ -19,6 +19,7 @@ export async function requestMonth(sb, user, body, { isNew = false } = {}) {
   const month = askingMonth();
   // A page left open since an earlier month.
   if (body.month !== month.key) return { error: "This page is out of date. Refresh it and try again.", status: 409 };
+  if (planSummary(user).delivered) return { error: `Your ${month.name} content has already been delivered. Email us if something needs to change.`, status: 409 };
   const { value: plain, error } = readAnswer(body);
   if (error) return { error, status: 400 };
 
