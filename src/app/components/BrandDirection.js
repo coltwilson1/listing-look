@@ -1,3 +1,4 @@
+import { lettering } from "@/app/lib/brandStyles";
 import SamplePost from "./SamplePost";
 
 const heading = "font-sans text-[0.75rem] font-semibold text-slate mb-2";
@@ -29,7 +30,7 @@ export default function BrandDirection({ direction: d, clientName }) {
 
       <div className="mt-7">
         <p className={heading}>Fonts</p>
-        <p className="text-ink text-[1.9rem] leading-tight" style={{ fontFamily: `"${headingFont}"`, fontWeight: 700 }}>{headingFont}</p>
+        <p className="text-ink" style={lettering(headingFont, "2.2rem")}>{headingFont}</p>
         <p className="text-ink text-[1rem] leading-[1.6] mt-1.5" style={{ fontFamily: `"${bodyFont}"` }}>{bodyFont} for captions, details and everything smaller.</p>
       </div>
 

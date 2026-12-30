@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoImage } from "@/app/components/Logo";
 import Icon from "@/app/components/Icons";
 import SamplePost from "@/app/components/SamplePost";
-import { COLOR_FAMILIES, FONT_FEELS, fontsUrl, STYLES } from "@/app/lib/brandStyles";
+import { COLOR_FAMILIES, FONT_FEELS, fontsUrl, lettering, STYLES } from "@/app/lib/brandStyles";
 import { directionFrom } from "@/app/lib/brandDirections";
 import { STEPS } from "./questions";
 import "@/app/components/scroll-home.css";
@@ -28,13 +28,18 @@ function isFilled(v) {
 
 const LOOKS = STYLES.map((s) => directionFrom(s));
 const FONTS_URL = fontsUrl([...STYLES.flatMap((s) => [s.fonts.heading, s.fonts.body]), ...FONT_FEELS.map((f) => f.font)]);
+// Shown on their light background, so the choices differ at a glance.
+const LIGHT_FIRST = ["modern-minimal", "warm-welcoming", "fresh-airy", "timeless-classic"];
 const VISUAL = ["looks", "swatches", "typefaces"];
 
 // What a visual option shows above its name.
 function OptionPicture({ type, option }) {
-  if (type === "looks") return <SamplePost direction={LOOKS.find((l) => l.name === option)} />;
+  if (type === "looks") {
+    const look = LOOKS.find((l) => l.name === option);
+    return <SamplePost direction={look} light={LIGHT_FIRST.includes(look.styleId)} />;
+  }
   if (type === "typefaces") {
-    return <span className="block text-[1.35rem] sm:text-[1.7rem] leading-tight py-3 text-center" style={{ fontFamily: `"${FONT_FEELS.find((f) => f.name === option).font}"` }}>Welcome home</span>;
+    return <span className="flex items-center justify-center text-center h-24" style={lettering(FONT_FEELS.find((f) => f.name === option).font, "clamp(1.45rem, 3.4vw, 1.9rem)")}>Welcome home</span>;
   }
   return (
     <span className="flex h-14 rounded-lg overflow-hidden border border-ink/10">
@@ -53,7 +58,7 @@ function VisualOptions({ field: { type, label, options, max }, value, onChange }
     onChange(on ? selected.filter((x) => x !== opt) : [...selected, opt]);
   }
   return (
-    <div role="group" aria-label={label} className={`grid gap-3 mt-3 ${type === "looks" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-3"}`}>
+    <div role="group" aria-label={label} className={`grid gap-3 mt-3 ${type === "swatches" ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"}`}>
       {options.map((opt) => {
         const on = selected.includes(opt);
         const full = many && !on && selected.length >= max;

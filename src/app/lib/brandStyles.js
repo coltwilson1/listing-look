@@ -10,7 +10,7 @@ export const STYLES = [
       { name: "Onyx & Champagne", colors: ["#1C1B1A", "#6B6259", "#C9AE7C", "#E9E1D3", "#FBF9F5"], families: ["Black & white", "Soft neutrals"] },
       { name: "Emerald Estate", colors: ["#17352D", "#54695F", "#BFA065", "#DDE2D6", "#F8F6EF"], families: ["Greens", "Rich jewel tones"] },
     ],
-    fonts: { heading: "Cormorant Garamond", body: "Montserrat" }, fontFeel: "Elegant",
+    fonts: { heading: "Bodoni Moda", body: "Montserrat" }, fontFeel: "High-fashion elegant",
     personality: ["Luxury", "Classic", "Professional"], clients: ["Luxury buyers", "Sellers"], moods: ["Dark and dramatic", "A mix of both"],
     photo: ["Moody and cinematic", "Architecture and details"], voices: ["Polished and refined"],
     photos: "Twilight exteriors, close-up details and natural light. Few people, no clutter.",
@@ -26,7 +26,7 @@ export const STYLES = [
       { name: "Slate & Clay", colors: ["#2B3440", "#6F7C8A", "#C07F5E", "#E6E8EA", "#FAFAF9"], families: ["Soft neutrals", "Warm earth tones"] },
       { name: "Cobalt Line", colors: ["#16202E", "#51617A", "#2F5BEA", "#E3E9F5", "#FBFCFE"], families: ["Blues"] },
     ],
-    fonts: { heading: "Poppins", body: "Inter" }, fontFeel: "Clean and modern",
+    fonts: { heading: "Poppins", body: "Inter" }, fontFeel: "Clean and simple",
     personality: ["Modern", "Minimal", "Professional"], clients: ["Move-up buyers", "Investors", "New construction"], moods: ["Light and bright", "A mix of both"],
     photo: ["Architecture and details", "Bright and airy"], voices: ["Confident and direct", "Polished and refined"],
     photos: "Straight lines, clean rooms and bright daylight. One clear subject per photo.",
@@ -42,7 +42,7 @@ export const STYLES = [
       { name: "Rosewood", colors: ["#5B3A42", "#9A6A70", "#D9A59A", "#F3DFDA", "#FDF8F6"], families: ["Blush & rose"] },
       { name: "Honey & Sage", colors: ["#4A4B36", "#7F8663", "#D9A94E", "#EBE5CF", "#FCFAF3"], families: ["Greens", "Warm earth tones"] },
     ],
-    fonts: { heading: "Lora", body: "Nunito" }, fontFeel: "Friendly and rounded",
+    fonts: { heading: "Dancing Script", body: "Nunito" }, fontFeel: "Handwritten script",
     personality: ["Warm", "Approachable", "Trustworthy", "Local expert"], clients: ["First-time buyers", "Move-up buyers", "Relocation"], moods: ["Light and bright", "A mix of both"],
     photo: ["Lifestyle moments", "People and community"], voices: ["Friendly and down-to-earth"],
     photos: "Real moments: front porches, kitchen tables, families and keys in hand.",
@@ -58,7 +58,7 @@ export const STYLES = [
       { name: "Electric Navy", colors: ["#0B1F3A", "#35527A", "#F5A623", "#DCE4EE", "#FFFFFF"], families: ["Navy & neutrals", "Blues"] },
       { name: "Royal Punch", colors: ["#2C1547", "#6A4594", "#FF6B4A", "#E8DFF2", "#FDFBFF"], families: ["Rich jewel tones", "Bright & colorful"] },
     ],
-    fonts: { heading: "Oswald", body: "Open Sans" }, fontFeel: "Bold and strong",
+    fonts: { heading: "Anton", body: "Open Sans" }, fontFeel: "Big and bold",
     personality: ["Bold", "Energetic", "Professional", "Modern"], clients: ["Sellers", "Investors", "Luxury buyers"], moods: ["Dark and dramatic", "A mix of both"],
     photo: ["Moody and cinematic", "Architecture and details"], voices: ["Confident and direct"],
     photos: "Strong angles, high contrast and confident portraits.",
@@ -74,7 +74,7 @@ export const STYLES = [
       { name: "Eucalyptus", colors: ["#3C5A50", "#7FA08F", "#D8B08C", "#E1EBE4", "#FBFDFB"], families: ["Greens", "Soft neutrals"] },
       { name: "Linen & Sky", colors: ["#34465A", "#8195A8", "#A9C3D9", "#EAE6DE", "#FDFCFA"], families: ["Soft neutrals", "Blues"] },
     ],
-    fonts: { heading: "Josefin Sans", body: "Lato" }, fontFeel: "Clean and modern",
+    fonts: { heading: "Poiret One", body: "Lato" }, fontFeel: "Thin and modern",
     personality: ["Approachable", "Modern", "Minimal", "Warm"], clients: ["First-time buyers", "Relocation", "Downsizers & retirees"], moods: ["Light and bright"],
     photo: ["Bright and airy", "Lifestyle moments"], voices: ["Friendly and down-to-earth", "Polished and refined"],
     photos: "Bright rooms, big windows, water and sky.",
@@ -90,7 +90,7 @@ export const STYLES = [
       { name: "Library Green", colors: ["#23392F", "#5E7265", "#A67C45", "#E3E0D3", "#FAF9F3"], families: ["Greens"] },
       { name: "Burgundy & Cream", colors: ["#4E1D27", "#84545B", "#B79257", "#EBE1D3", "#FCF9F3"], families: ["Rich jewel tones"] },
     ],
-    fonts: { heading: "Playfair Display", body: "Source Sans 3" }, fontFeel: "Classic and traditional",
+    fonts: { heading: "Cinzel", body: "Source Sans 3" }, fontFeel: "Classic capitals",
     personality: ["Classic", "Trustworthy", "Professional", "Local expert"], clients: ["Sellers", "Downsizers & retirees", "Military families", "Move-up buyers"], moods: ["A mix of both", "Light and bright"],
     photo: ["Architecture and details", "People and community"], voices: ["Polished and refined", "Friendly and down-to-earth"],
     photos: "Brick, columns, tree-lined streets and professional portraits.",
@@ -106,7 +106,7 @@ export const STYLES = [
       { name: "River Stone", colors: ["#3A3935", "#77736A", "#8C9A7B", "#E2DFD7", "#FAF9F6"], families: ["Soft neutrals", "Greens"] },
       { name: "Red Clay", colors: ["#43291F", "#8A5A44", "#C96F3B", "#EADBCB", "#FBF7F1"], families: ["Warm earth tones"] },
     ],
-    fonts: { heading: "Bitter", body: "Work Sans" }, fontFeel: "Classic and traditional",
+    fonts: { heading: "Arvo", body: "Work Sans" }, fontFeel: "Sturdy and rustic",
     personality: ["Local expert", "Warm", "Trustworthy", "Minimal"], clients: ["Land & acreage", "Relocation", "New construction"], moods: ["A mix of both", "Dark and dramatic"],
     photo: ["People and community", "Lifestyle moments", "Moody and cinematic"], voices: ["Friendly and down-to-earth", "Confident and direct"],
     photos: "Land, trails, textures and golden-hour light. Show the place, not just the house.",
@@ -122,7 +122,7 @@ export const STYLES = [
       { name: "Berry Fizz", colors: ["#5A1F47", "#B0467F", "#FFB84C", "#FBE0EC", "#FFFBFD"], families: ["Blush & rose", "Bright & colorful"] },
       { name: "Garden Party", colors: ["#1E4D45", "#3E9C83", "#FF7D6B", "#DDF1E8", "#FCFFFD"], families: ["Greens", "Bright & colorful"] },
     ],
-    fonts: { heading: "Quicksand", body: "Nunito" }, fontFeel: "Friendly and rounded",
+    fonts: { heading: "Fredoka", body: "Nunito" }, fontFeel: "Round and playful",
     personality: ["Playful", "Energetic", "Approachable", "Bold"], clients: ["First-time buyers", "Move-up buyers"], moods: ["Light and bright"],
     photo: ["People and community", "Lifestyle moments", "Bright and airy"], voices: ["Fun and witty", "Friendly and down-to-earth"],
     photos: "Big smiles, bright colors, pets, neighbors and behind-the-scenes.",
@@ -147,23 +147,38 @@ export const COLOR_FAMILIES = [
   { name: "Bright & colorful", colors: ["#FF8C42", "#3E9C83", "#D62828"], words: ["bright", "red", "yellow", "orange", "coral", "colorful"] },
 ];
 
-export const FONT_FEELS = [
-  { name: "Elegant", font: "Cormorant Garamond" },
-  { name: "Clean and modern", font: "Poppins" },
-  { name: "Classic and traditional", font: "Playfair Display" },
-  { name: "Bold and strong", font: "Oswald" },
-  { name: "Friendly and rounded", font: "Quicksand" },
-];
+// One lettering choice per style.
+export const FONT_FEELS = STYLES.map((s) => ({ name: s.fontFeel, font: s.fonts.heading }));
 
 export const FONTS = [
+  "Bodoni Moda", "Dancing Script", "Anton", "Poiret One", "Cinzel", "Arvo", "Fredoka",
   "Cormorant Garamond", "Playfair Display", "Lora", "Bitter", "Libre Baskerville", "DM Serif Display", "Oswald", "Poppins", "Josefin Sans", "Quicksand",
   "Montserrat", "Inter", "Nunito", "Open Sans", "Lato", "Source Sans 3", "Work Sans", "Raleway",
 ];
 
 // One stylesheet for the fonts on a page. Weights a font lacks would break the
 // whole request, so ask for 400 and 700 only where both exist.
-const REGULAR_ONLY = ["DM Serif Display"];
+const REGULAR_ONLY = ["DM Serif Display", "Anton", "Poiret One"];
 export function fontsUrl(fonts) {
   const families = [...new Set(fonts)].filter((f) => FONTS.includes(f)).sort();
   return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replaceAll(" ", "+")}${REGULAR_ONLY.includes(f) ? "" : ":wght@400;700"}`).join("&")}&display=swap`;
+}
+
+// How each heading font looks its best. Size is relative, since a script reads
+// much smaller than block capitals at the same size.
+const LETTERING = {
+  "Bodoni Moda": { fontWeight: 400, size: 0.98, letterSpacing: "-0.01em" },
+  Poppins: { fontWeight: 400, size: 0.8, letterSpacing: "-0.04em", textTransform: "lowercase" },
+  "Dancing Script": { fontWeight: 700, size: 1.22 },
+  Anton: { fontWeight: 400, size: 1.3, textTransform: "uppercase", lineHeight: 1.08 },
+  "Poiret One": { fontWeight: 400, size: 1.05, letterSpacing: "0.02em" },
+  Cinzel: { fontWeight: 400, size: 0.74, letterSpacing: "0.02em", lineHeight: 1.3 },
+  Arvo: { fontWeight: 700, size: 0.92 },
+  Fredoka: { fontWeight: 700, size: 1 },
+  "DM Serif Display": { fontWeight: 400, size: 1 },
+};
+// Style for text in a heading font. `base` is the size to scale, such as "12cqw".
+export function lettering(font, base) {
+  const { size, ...look } = LETTERING[font] ?? { fontWeight: 700, size: 0.95 };
+  return { fontFamily: `"${font}"`, lineHeight: 1.15, ...look, fontSize: `calc(${base} * ${size})` };
 }
