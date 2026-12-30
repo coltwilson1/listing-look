@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { findByUsername, serviceClient } from "@/app/lib/accounts";
+import { accountType, BUSINESS, businessDetails, PERSONAL } from "@/app/lib/accountType";
 import { isAdmin } from "@/app/lib/adminAuth";
 import { removeAllContent } from "@/app/lib/clientContent";
 import { removeAllMedia } from "@/app/lib/clientMedia";
@@ -30,13 +31,17 @@ export async function PATCH(req, { params }) {
     if (owner && owner.id !== id) return fail("That username is taken. Please try another.", 409);
 
     const oldEmail = user.email.toLowerCase();
-    const changes = {};
-    if (username) changes.app_metadata = { username };
-    if (email !== oldEmail) Object.assign(changes, { email, email_confirm: true });
-    if (Object.keys(changes).length) {
-      const { error } = await sb.auth.admin.updateUserById(id, changes);
-      if (error) return fail(error.code === "email_exists" ? "Another account already uses that email." : error.message, 409);
+    const oldType = accountType(user);
+    const type = [BUSINESS, PERSONAL].includes(body.accountType) ? body.accountType : oldType;
+    const changes = { app_metadata: { account_type: type, ...businessDetails(body), ...(username && { username }) } };
+    if (type !== oldType) {
+      // Keep the name it had, in case it's switched back.
+      const { data } = await sb.from("profiles").select("name").eq("id", id).throwOnError();
+      changes.app_metadata[`${oldType}_name`] = data[0]?.name || "";
     }
+    if (email !== oldEmail) Object.assign(changes, { email, email_confirm: true });
+    const { error } = await sb.auth.admin.updateUserById(id, changes);
+    if (error) return fail(error.code === "email_exists" ? "Another account already uses that email." : error.message, 409);
 
     const details = {
       name,

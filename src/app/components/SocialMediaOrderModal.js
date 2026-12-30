@@ -208,9 +208,9 @@ export default function SocialMediaOrderModal({ open, onClose }) {
   function applyUserToContact(u) {
     setContact((p) => ({
       ...p,
-      name:  u.name  || p.name,
+      name:  u.orderName || p.name,
       email: u.email || p.email,
-      firm:  u.brokerage || p.firm,
+      firm:  u.orderFirm || p.firm,
     }));
   }
 

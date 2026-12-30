@@ -1,17 +1,36 @@
 import { useCallback, useEffect, useState } from "react";
+import { BUSINESS, PERSONAL } from "@/app/lib/accountType";
 import { USERNAME_HINT } from "@/app/lib/usernameRules";
 import MediaLibrary from "@/app/components/MediaLibrary";
 import ClientContentPanel from "./ClientContentPanel";
 import { api, danger, dark, light } from "./ui";
 
-const EMPTY = { name: "", username: "", email: "", brokerage: "", mobilePhone: "", officePhone: "" };
-const FIELDS = [
-  { key: "name", label: "Name", required: true },
-  { key: "username", label: "Username", hint: USERNAME_HINT, plain: true },
-  { key: "email", label: "Email", hint: "Password reset links go here", type: "email", required: true },
-  { key: "brokerage", label: "Brokerage" },
-  { key: "mobilePhone", label: "Mobile Phone", type: "tel" },
-  { key: "officePhone", label: "Office Phone", type: "tel" },
+const EMPTY = { accountType: PERSONAL, otherName: "", contact: "", website: "", name: "", username: "", email: "", brokerage: "", mobilePhone: "", officePhone: "" };
+const USERNAME = { key: "username", label: "Username", hint: USERNAME_HINT, plain: true };
+const EMAIL = { key: "email", label: "Email", hint: "Password reset links go here", type: "email", required: true };
+// Each type shows its own fields. The rest are kept, in case the type changes back.
+const FIELDS = {
+  [PERSONAL]: [
+    { key: "name", label: "Name", required: true },
+    USERNAME,
+    EMAIL,
+    { key: "brokerage", label: "Brokerage" },
+    { key: "mobilePhone", label: "Mobile Phone", type: "tel" },
+    { key: "officePhone", label: "Office Phone", type: "tel" },
+  ],
+  [BUSINESS]: [
+    { key: "name", label: "Business Name", required: true },
+    USERNAME,
+    EMAIL,
+    { key: "contact", label: "Main Contact", hint: "The person you work with there" },
+    { key: "officePhone", label: "Business Phone", type: "tel" },
+    { key: "mobilePhone", label: "Contact's Mobile", type: "tel" },
+    { key: "website", label: "Website", plain: true },
+  ],
+};
+const TYPES = [
+  [PERSONAL, "Personal", "One agent, with a headshot and brokerage"],
+  [BUSINESS, "Business", "A company or office, with a main contact and website"],
 ];
 
 function fmtDate(iso) {
@@ -32,10 +51,31 @@ function ClientForm({ initial, submitLabel, onSubmit, onCancel }) {
     if (problem) setError(problem);
   }
 
+  // Each type remembers its own name.
+  function setType(type) {
+    if (type === form.accountType) return;
+    setForm({ ...form, accountType: type, name: form.otherName || form.name, otherName: form.name });
+  }
+
   return (
     <form onSubmit={handleSubmit}>
+      <fieldset className="border-none p-0 m-0 mb-5">
+        <legend className="font-sans text-[0.75rem] font-semibold text-slate mb-1.5 p-0">Account type</legend>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {TYPES.map(([type, title, about]) => (
+            <label key={type} className={`flex items-start gap-3 rounded-xl border px-4 py-3 cursor-pointer transition-colors ${form.accountType === type ? "border-brass bg-brass/8" : "border-border bg-white hover:border-ink"}`}>
+              <input type="radio" name="accountType" value={type} checked={form.accountType === type} onChange={() => setType(type)} className="mt-1 accent-[#14243a]" />
+              <span>
+                <span className="block font-sans text-[0.88rem] font-semibold text-ink">{title}</span>
+                <span className="block font-sans text-[0.78rem] text-slate mt-0.5">{about}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="font-sans text-[0.73rem] text-slate/70 mt-1.5">Only you see this. Their profile changes to match, and you can switch it anytime.</p>
+      </fieldset>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {FIELDS.map((f) => (
+        {FIELDS[form.accountType].map((f) => (
           <label key={f.key} className="block">
             <span className="block font-sans text-[0.75rem] font-semibold text-slate mb-1.5">{f.label}</span>
             <input
@@ -138,7 +178,7 @@ export default function ClientAccountsView({ showToast }) {
   }
 
   const q = search.trim().toLowerCase();
-  const shown = clients?.filter((c) => !q || [c.name, c.username, c.email, c.brokerage].some((v) => v.toLowerCase().includes(q)));
+  const shown = clients?.filter((c) => !q || [c.name, c.username, c.email, c.brokerage, c.contact].some((v) => v.toLowerCase().includes(q)));
 
   return (
     <div className="max-w-[1100px] mx-auto px-6 py-8">
@@ -212,7 +252,7 @@ export default function ClientAccountsView({ showToast }) {
               >
                 <span className="min-w-0">
                   <span className="block font-sans text-[0.95rem] font-semibold text-ink truncate">{c.name || c.email}</span>
-                  <span className="block font-sans text-[0.8rem] text-slate truncate">{[c.username || "No username yet", c.brokerage].filter(Boolean).join(" · ")}</span>
+                  <span className="block font-sans text-[0.8rem] text-slate truncate">{[c.username || "No username yet", c.accountType === BUSINESS ? "Business" : "", c.accountType === BUSINESS ? c.contact : c.brokerage].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className="font-sans text-[0.78rem] text-slate flex-shrink-0">{c.orderCount} {c.orderCount === 1 ? "order" : "orders"}</span>
               </button>
@@ -250,11 +290,8 @@ export default function ClientAccountsView({ showToast }) {
                     <>
                       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4 m-0">
                         {[
-                          ["Email", c.email],
-                          ["Username", c.username || "Not chosen yet"],
-                          ["Brokerage", c.brokerage || "—"],
-                          ["Mobile Phone", c.mobilePhone || "—"],
-                          ["Office Phone", c.officePhone || "—"],
+                          ["Account Type", c.accountType === BUSINESS ? "Business" : "Personal"],
+                          ...FIELDS[c.accountType].filter((f) => f.key !== "name").map((f) => [f.label, c[f.key] || (f === USERNAME ? "Not chosen yet" : "—")]),
                           ["Joined", fmtDate(c.createdAt)],
                           ["Last Login", fmtDate(c.lastLogin)],
                         ].map(([label, value]) => (

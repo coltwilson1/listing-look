@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { accountType, BUSINESS, businessDetails } from "@/app/lib/accountType";
 
 function serviceClient() {
   return createClient(
@@ -18,7 +19,7 @@ export async function POST(req) {
   const { data: { user }, error: authErr } = await sb.auth.getUser(token);
   if (authErr || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { name, brokerage, mobilePhone, officePhone } = await req.json();
+  const { name, brokerage, mobilePhone, officePhone, contact, website } = await req.json();
 
   // Update profiles table
   const profileUpdates = {};
@@ -29,6 +30,12 @@ export async function POST(req) {
 
   if (Object.keys(profileUpdates).length > 0) {
     await sb.from("profiles").update(profileUpdates).eq("id", user.id);
+  }
+
+  const details = businessDetails({ contact, website });
+  if (accountType(user) === BUSINESS && Object.keys(details).length > 0) {
+    const { error } = await sb.auth.admin.updateUserById(user.id, { app_metadata: details });
+    if (error) return NextResponse.json({ error: "Couldn't save. Please try again." }, { status: 500 });
   }
 
   // Sync matching fields to all orders for this user

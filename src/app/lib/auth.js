@@ -1,6 +1,7 @@
 "use client";
 
 import { supabase } from "./supabase";
+import { accountType, BUSINESS } from "./accountType";
 import { expandOrder, flattenUpdates, flattenOrder } from "./orderUtils";
 
 // ── Order ID generator ────────────────────────────────────────────────────────
@@ -67,9 +68,17 @@ export async function getCurrentUser() {
       .order("submitted_at", { ascending: false }),
   ]);
 
+  const isBusiness = accountType(user) === BUSINESS;
+  const contact = user.app_metadata?.contact || "";
   return {
     id: user.id,
     email: user.email,
+    isBusiness,
+    contact,
+    website: user.app_metadata?.website || "",
+    // Who an order form should be filled in with.
+    orderName: (isBusiness && contact) || profile?.name || "",
+    orderFirm: (isBusiness ? profile?.name : profile?.brokerage) || "",
     username: user.app_metadata?.username || "",
     name: profile?.name || "",
     brokerage: profile?.brokerage || "",

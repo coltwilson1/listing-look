@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { createPasswordLink, findByUsername, listAllUsers, serviceClient } from "@/app/lib/accounts";
+import { accountType, BUSINESS, businessDetails, otherType, PERSONAL } from "@/app/lib/accountType";
 import { isAdmin } from "@/app/lib/adminAuth";
 import { sendPasswordEmail } from "@/app/lib/mailer";
 import { isValidUsername, normalizeUsername, USERNAME_HINT } from "@/app/lib/usernameRules";
@@ -26,6 +27,11 @@ export async function GET(req) {
         email,
         username: u.app_metadata?.username || "",
         name: p?.name || "",
+        accountType: accountType(u),
+        contact: u.app_metadata?.contact || "",
+        website: u.app_metadata?.website || "",
+        // The name it had as the other type, so switching back restores it.
+        otherName: u.app_metadata?.[`${otherType(accountType(u))}_name`] || "",
         brokerage: p?.brokerage || "",
         mobilePhone: p?.mobile_phone || "",
         officePhone: p?.office_phone || "",
@@ -61,7 +67,7 @@ export async function POST(req) {
       email,
       password: randomBytes(32).toString("base64url"),
       email_confirm: true,
-      app_metadata: { username },
+      app_metadata: { username, account_type: body.accountType === BUSINESS ? BUSINESS : PERSONAL, ...businessDetails(body) },
     });
     if (error) return fail(error.code === "email_exists" ? "An account with this email already exists." : error.message, 409);
 

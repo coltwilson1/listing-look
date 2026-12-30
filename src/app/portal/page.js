@@ -91,7 +91,7 @@ export default function PortalPage() {
 
   if (!user) return <LoginScreen onLogin={(u) => setUser(u)} />;
 
-  const firstName = user.name.split(" ")[0];
+  const firstName = user.isBusiness ? user.name : user.name.split(" ")[0];
 
   return (
     <div className="min-h-screen bg-ivory flex">
@@ -123,7 +123,7 @@ export default function PortalPage() {
             { id: "orders",  label: "My Orders",  icon: "📦" },
             ...(content.length ? [{ id: "content", label: "My Content", icon: "🎨" }] : []),
             { id: "media",   label: "My Media",   icon: "🎬" },
-            { id: "profile", label: "My Profile", icon: "👤" },
+            user.isBusiness ? { id: "profile", label: "Business Profile", icon: "🏢" } : { id: "profile", label: "My Profile", icon: "👤" },
           ].map((item) => (
             <button
               key={item.id}
@@ -402,7 +402,9 @@ function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard
   const total    = orders.length;
   const inProg   = orders.filter((o) => ["in-design", "awaiting-approval", "revision"].includes(o.status)).length;
   const completed = orders.filter((o) => o.status === "completed").length;
-  const profileIncomplete = !user.headshot || !user.logo || !user.brokerage || !user.mobilePhone;
+  const profileIncomplete = user.isBusiness
+    ? !user.logo || !user.contact || !user.officePhone
+    : !user.headshot || !user.logo || !user.brokerage || !user.mobilePhone;
 
   useEffect(() => {
     if (!dropdownOpen) return;
@@ -454,17 +456,17 @@ function OrdersView({ user, firstName, onSelectOrder, onNewSocial, onNewPostcard
       {profileIncomplete && (
         <div className="flex items-center justify-between gap-4 bg-brass/8 border border-brass/25 rounded-2xl px-5 py-4 mb-6 flex-wrap gap-y-3">
           <div className="flex items-center gap-3">
-            <span className="text-xl">👤</span>
+            <span className="text-xl">{user.isBusiness ? "🏢" : "👤"}</span>
             <div>
-              <p className="font-sans text-[0.88rem] font-semibold text-ink">Complete your marketing profile</p>
-              <p className="font-sans text-[0.8rem] text-slate mt-0.5">Add your headshot, logo, and contact info so we can auto-fill your future orders.</p>
+              <p className="font-sans text-[0.88rem] font-semibold text-ink">{user.isBusiness ? "Complete your business profile" : "Complete your marketing profile"}</p>
+              <p className="font-sans text-[0.8rem] text-slate mt-0.5">Add your {user.isBusiness ? "logo, main contact, and phone number" : "headshot, logo, and contact info"} so we can auto-fill your future orders.</p>
             </div>
           </div>
           <button
             onClick={onGoToProfile}
             className="flex-shrink-0 font-sans text-[0.82rem] font-semibold bg-brass text-white px-5 py-2 rounded-full hover:bg-brass-dark transition-colors border-none cursor-pointer"
           >
-            Go to My Profile →
+            Go to {user.isBusiness ? "Business" : "My"} Profile →
           </button>
         </div>
       )}
@@ -942,6 +944,9 @@ function OrderDetailView({ order, user, onBack, onRefresh }) {
 // ── Profile View ──────────────────────────────────────────────────────────────
 
 function ProfileView({ user, onUpdate }) {
+  const { isBusiness } = user;
+  const [contact, setContact]         = useState(user.contact);
+  const [website, setWebsite]         = useState(user.website);
   const [name, setName]               = useState(user.name || "");
   const [username, setUsername]       = useState(user.username || "");
   const [usernameMsg, setUsernameMsg] = useState("");
@@ -979,7 +984,7 @@ function ProfileView({ user, onUpdate }) {
 
   async function saveProfile(e) {
     e.preventDefault();
-    if (!name.trim()) return setProfileMsg("Name is required.");
+    if (!name.trim()) return setProfileMsg(isBusiness ? "Business name is required." : "Name is required.");
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
     if (!token) return setProfileMsg("Not logged in.");
@@ -988,7 +993,7 @@ function ProfileView({ user, onUpdate }) {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         name: name.trim(),
-        brokerage: brokerage.trim(),
+        ...(isBusiness ? { contact: contact.trim(), website: website.trim() } : { brokerage: brokerage.trim() }),
         mobilePhone: mobilePhone.trim(),
         officePhone: officePhone.trim(),
       }),
@@ -1086,7 +1091,9 @@ function ProfileView({ user, onUpdate }) {
     onUpdate();
   }
 
-  const ASSETS = [
+  const ASSETS = isBusiness ? [
+    { label: "Business Logo", field: "logo", ref: logoRef, hint: "PNG preferred", desc: null },
+  ] : [
     { label: "Headshot Photo",          field: "headshot",    ref: headshotRef,    hint: "JPG or PNG", desc: null },
     { label: "Brokerage Logo",          field: "logo",        ref: logoRef,        hint: "PNG preferred", desc: null },
     { label: "Personal Logo / Team Logo", field: "personalLogo", ref: personalLogoRef, hint: "PNG preferred",
@@ -1095,31 +1102,40 @@ function ProfileView({ user, onUpdate }) {
 
   return (
     <div className="max-w-[620px] mx-auto px-6 py-10 space-y-6">
-      <h1 className="font-serif text-[2rem] text-ink">My Profile</h1>
+      <h1 className="font-serif text-[2rem] text-ink">{isBusiness ? "Business Profile" : "My Profile"}</h1>
 
       {/* Profile info */}
       <div className="bg-white rounded-2xl border border-border p-6">
-        <p className="font-sans text-[0.75rem] font-bold uppercase tracking-[0.1em] text-slate mb-4">Personal Info</p>
+        <p className="font-sans text-[0.75rem] font-bold uppercase tracking-[0.1em] text-slate mb-4">{isBusiness ? "Business Info" : "Personal Info"}</p>
         <form onSubmit={saveProfile} className="space-y-4">
           <div>
-            <label className={lCls}>Full Name</label>
+            <label className={lCls}>{isBusiness ? "Business Name" : "Full Name"}</label>
             <input className={iCls} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div>
             <label className={lCls}>Email</label>
             <input className={iCls + " opacity-60 cursor-not-allowed"} value={user.email} readOnly />
           </div>
-          <div>
+          {isBusiness ? <>
+            <div>
+              <label htmlFor="contact" className={lCls}>Main Contact</label>
+              <input id="contact" className={iCls} maxLength={120} placeholder="Who should we reach out to?" value={contact} onChange={(e) => setContact(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="website" className={lCls}>Website</label>
+              <input id="website" className={iCls} maxLength={200} inputMode="url" autoCapitalize="none" placeholder="yourbusiness.com" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
+          </> : <div>
             <label className={lCls}>Brokerage</label>
             <input className={iCls} placeholder="Your brokerage" value={brokerage} onChange={(e) => setBrokerage(e.target.value)} />
-          </div>
+          </div>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={lCls}>Mobile Phone</label>
+              <label className={lCls}>{isBusiness ? "Contact's Mobile" : "Mobile Phone"}</label>
               <input className={iCls} type="tel" placeholder="(555) 000-0000" value={mobilePhone} onChange={(e) => setMobilePhone(e.target.value)} />
             </div>
             <div>
-              <label className={lCls}>Office Phone</label>
+              <label className={lCls}>{isBusiness ? "Business Phone" : "Office Phone"}</label>
               <input className={iCls} type="tel" placeholder="(555) 000-0000" value={officePhone} onChange={(e) => setOfficePhone(e.target.value)} />
             </div>
           </div>
