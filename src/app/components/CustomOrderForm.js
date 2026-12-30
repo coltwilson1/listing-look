@@ -16,7 +16,7 @@ export default function CustomOrderForm() {
   const [error, setError] = useState("");
   const selectRef = useRef(null);
 
-  // Plan buttons on the homepage fire this to pre-select their plan.
+  // Buttons on the homepage fire this to pre-select what they're for.
   useEffect(() => {
     const onSelect = (e) => {
       const match = Array.from(selectRef.current?.options || []).find((o) => o.value.startsWith(e.detail));
@@ -58,9 +58,9 @@ export default function CustomOrderForm() {
     return (
       <div className="text-center py-10">
         <div className="w-14 h-14 mx-auto mb-5 rounded-full border border-champagne/50 flex items-center justify-center text-champagne text-xl">✓</div>
-        <h3 className="font-serif text-2xl text-white mb-2">You&apos;re on the list!</h3>
+        <h3 className="font-serif text-2xl text-white mb-2">Message sent!</h3>
         <p className="font-sans text-white/60 text-[0.9rem] leading-relaxed">
-          Thanks for joining the waitlist. We&apos;ll reach out personally within 24 hours about your spot.
+          Thanks for reaching out. We&apos;ll reply personally within 24 hours.
         </p>
       </div>
     );
@@ -146,7 +146,7 @@ export default function CustomOrderForm() {
         disabled={loading}
         className="w-full bg-champagne text-ink font-semibold uppercase tracking-[0.18em] text-[0.78rem] py-4 rounded-[3px] border-none cursor-pointer hover:bg-white hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(143,111,62,0.4)] transition-all duration-200 disabled:opacity-60 font-sans"
       >
-        {loading ? "Sending..." : "Join the Waitlist →"}
+        {loading ? "Sending..." : "Send Message →"}
       </button>
     </form>
   );

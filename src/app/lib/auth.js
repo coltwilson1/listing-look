@@ -33,11 +33,14 @@ async function startSession({ access_token, refresh_token }) {
   return { success: true, user: await getCurrentUser() };
 }
 
-export async function createAccount({ name, username, email, password, brokerage = "" }, initialOrder = null) {
-  const data = await postAuth("signup", { name, username, email, password, brokerage, orderId: initialOrder?.id });
+export async function createAccount({ name, username, email, password, brokerage = "", ...more }, initialOrder = null) {
+  const data = await postAuth("signup", { name, username, email, password, brokerage, ...more, orderId: initialOrder?.id });
   if (data.error) return { success: false, error: data.error };
-  if (data.needsConfirmation) return { success: true, user: null };
-  return startSession(data);
+  const order = { plan: data.plan, planError: data.planError };
+  if (data.needsConfirmation) return { success: true, user: null, ...order };
+  // Their account and order are saved even if this device couldn't log in.
+  const session = await startSession(data);
+  return data.plan ? { ...session, ...order, success: true } : { ...session, ...order };
 }
 
 // identifier: username or email

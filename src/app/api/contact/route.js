@@ -9,8 +9,8 @@ export async function POST(req) {
     }
 
     await sendFormEmail({
-      subject: `New waitlist signup: ${name}${plan ? ` — ${plan}` : ""}`,
-      heading: "New waitlist signup",
+      subject: `New website message: ${name}${plan ? ` — ${plan}` : ""}`,
+      heading: "New website message",
       replyName: name,
       replyEmail: email,
       fields: [

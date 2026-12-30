@@ -120,8 +120,8 @@ function Nav() {
           <a href="/portal" className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white/75 no-underline hover:text-white transition-colors">
             Log In
           </a>
-          <a href="#start" className="bg-champagne text-ink text-[0.68rem] font-semibold uppercase tracking-[0.16em] px-4 py-2 rounded-full no-underline hover:bg-white transition-colors">
-            Join Waitlist
+          <a href="#plans" className="bg-champagne text-ink text-[0.68rem] font-semibold uppercase tracking-[0.16em] px-4 py-2 rounded-full no-underline hover:bg-white transition-colors">
+            Get Started
           </a>
         </div>
       </div>
@@ -370,7 +370,7 @@ function Numbers() {
 
 // ── Plans ─────────────────────────────────────────────────────────────────────
 
-// Pre-selects the clicked plan in the waitlist form (see CustomOrderForm).
+// Pre-selects the clicked service in the contact form (see CustomOrderForm).
 const selectPlan = (name) => window.dispatchEvent(new CustomEvent("ev:select-plan", { detail: name }));
 
 function Plans() {
@@ -411,7 +411,7 @@ function Plans() {
                   ))}
                   {p.note && <li className="text-[0.76rem] text-slate/70 italic pl-6">{p.note}</li>}
                 </ul>
-                <a href="#start" onClick={() => selectPlan(p.name)} className={`${p.featured ? btnLight : btnDark} text-center`}>Join the Waitlist</a>
+                <a href={`/checkout?plan=${p.name}`} className={`${p.featured ? btnLight : btnDark} text-center`}>Choose {p.name}</a>
               </div>
             </Reveal>
           ))}
@@ -439,7 +439,7 @@ function Plans() {
                   </li>
                 ))}
               </ul>
-              <a href="#start" onClick={() => selectPlan("Logo")} className={btnDark}>Join the Waitlist</a>
+              <a href="#start" onClick={() => selectPlan("Logo")} className={btnDark}>Ask About Branding</a>
             </div>
           </div>
         </Reveal>
@@ -557,12 +557,12 @@ function Start() {
     <section id="start" className="bg-ink py-32 px-6">
       <div className="max-w-[1100px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         <Reveal>
-          <div className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-champagne mb-5">Join the waitlist</div>
+          <div className="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-champagne mb-5">Questions first?</div>
           <h2 className="font-serif text-white text-[clamp(3rem,7vw,6rem)] leading-[0.96]">
             Ready to <em className="italic text-champagne">elevate?</em>
           </h2>
           <p className="text-white/60 text-[1.05rem] leading-[1.75] mt-7 max-w-[440px]">
-            Spots are limited for our launch. Join the waitlist and we&apos;ll reach out personally to answer questions and save your place.
+            <a href="#plans" className="text-white underline underline-offset-4 decoration-champagne hover:text-champagne transition-colors">Choose a plan</a> to start now, or send us a note and we&apos;ll reach out personally to answer your questions.
           </p>
         </Reveal>
         <Reveal delay={150}>

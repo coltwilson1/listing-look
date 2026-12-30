@@ -194,7 +194,7 @@ export default function ClientAccountsView({ showToast }) {
       {email && !email.ok && (
         <div role="alert" className="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4 mb-5 font-sans text-[0.85rem] text-amber-900">
           <p className="font-semibold">Your website can&apos;t send email right now</p>
-          <p className="mt-1">{email.problem || email.error} This also affects password resets and your waitlist form.</p>
+          <p className="mt-1">{email.problem || email.error} This also affects password resets and your website&apos;s contact form.</p>
         </div>
       )}
       {email?.ok && <p className="font-sans text-[0.8rem] text-emerald-700 mb-5">✓ Email is connected. Sending from {email.from}</p>}

@@ -224,9 +224,9 @@ Graphic: `11-ready-to-elevate.png`
 
 ALL done for you! 🙌
 
-⚡ Spots are limited for our launch!
+⚡ You can get started TODAY!
 
-👉 Join the waitlist at elevateyourmarketing.org, or send us a message and let's talk!
+👉 Choose your plan at elevateyourmarketing.org, or send us a message and let's talk!
 
 Ready to elevate? 🚀
 

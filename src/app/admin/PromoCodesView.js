@@ -55,7 +55,7 @@ export default function PromoCodesView({ showToast }) {
   return (
     <div className="max-w-[860px] mx-auto px-6 py-8">
       <h1 className="font-serif text-[1.9rem] text-ink">Promo Codes</h1>
-      <p className="font-sans text-[0.88rem] text-slate mt-0.5 mb-6">Clients enter these under My Plan when they request a month. Each client can use a code once.</p>
+      <p className="font-sans text-[0.88rem] text-slate mt-0.5 mb-6">New clients enter these when they buy a plan on your home page, and existing clients under My Plan. Each client can use a code once.</p>
 
       <form onSubmit={add} className="bg-white rounded-2xl border border-border p-5 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
